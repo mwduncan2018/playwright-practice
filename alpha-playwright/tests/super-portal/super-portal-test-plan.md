@@ -1,8 +1,8 @@
 # Super Portal Manual Test Plan
 
 - **Application:** Super Portal
-- **Version:** 1.2
-- **Date:** 2026-11-15
+- **Version:** 1.3
+- **Date:** 2026-12-03
 - **Automated tests:** alpha-playwright/tests/super-portal
 
 ## 1. Purpose
@@ -12,7 +12,7 @@ This plan checks Super Portal's request wizards, how requests are followed, canc
 ## 2. Test environment
 
 - **Application:** Super Portal. Locally at http://localhost:3002
-- **Sign-in:** Keycloak, realm super-apps. Locally at http://localhost:8080
+- **Sign-in:** Keycloak, realm super-apps, with a client certificate only. Locally at https://localhost:8443
 - **Data:** The sample data: 100 requests, 6 of them waiting for a decision, and 6 announcements. Locally it's reloaded every time the app starts.
 
 ## 3. Test accounts
@@ -22,7 +22,7 @@ This plan checks Super Portal's request wizards, how requests are followed, canc
 | Admin | admin1, admin2, admin3, admin4 | Approve and reject other people's requests, see everyone's requests and reports, and add announcements. |
 | Standard user | standard1, standard2, standard3, standard4 | Make requests and follow their own. |
 
-Passwords come from the test team and are never written in this plan or in the repo. In the local environment, each password is the username followed by -password.
+There are no passwords. Each account signs in with its own client certificate, whose common name (CN) is the username. Certificates come from the test team and are never kept in the repo. In the local environment, `docker compose up` creates them in pki/certs, one .pfx file per account.
 
 ## 4. How to use this plan
 

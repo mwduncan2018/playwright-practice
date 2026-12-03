@@ -58,7 +58,7 @@ export async function startAuth(): Promise<Auth> {
       return keycloak.token ?? '';
     },
     signOut() {
-      void keycloak.logout({ redirectUri: `${window.location.origin}/` });
+      void keycloak.logout({ redirectUri: `${window.location.origin}/signed-out` });
     },
     accountUrl: keycloak.createAccountUrl(),
   };

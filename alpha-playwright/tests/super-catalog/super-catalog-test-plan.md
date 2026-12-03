@@ -1,8 +1,8 @@
 # Super Catalog Manual Test Plan
 
 - **Application:** Super Catalog
-- **Version:** 1.0
-- **Date:** 2026-11-06
+- **Version:** 1.1
+- **Date:** 2026-12-03
 - **Automated tests:** alpha-playwright/tests/super-catalog
 
 ## 1. Purpose
@@ -12,7 +12,7 @@ This plan checks Super Catalog's sign-in, dashboard, product list, product chang
 ## 2. Test environment
 
 - **Application:** Super Catalog. Locally at http://localhost:3001
-- **Sign-in:** Keycloak, realm super-apps. Locally at http://localhost:8080
+- **Sign-in:** Keycloak, realm super-apps, with a client certificate only. Locally at https://localhost:8443
 - **Data:** The sample data: 60 products in 6 categories from 8 suppliers. Locally it's reloaded every time the app starts.
 
 ## 3. Test accounts
@@ -22,7 +22,7 @@ This plan checks Super Catalog's sign-in, dashboard, product list, product chang
 | Admin | admin1, admin2, admin3, admin4 | Create, change and delete records, and see the activity log. |
 | Standard user | standard1, standard2, standard3, standard4 | View everything, change nothing. |
 
-Passwords come from the test team and are never written in this plan or in the repo. In the local environment, each password is the username followed by -password.
+There are no passwords. Each account signs in with its own client certificate, whose common name (CN) is the username. Certificates come from the test team and are never kept in the repo. In the local environment, `docker compose up` creates them in pki/certs, one .pfx file per account.
 
 ## 4. How to use this plan
 
@@ -36,7 +36,7 @@ Passwords come from the test team and are never written in this plan or in the r
 
 | ID | Title | Tags | Signed in as |
 | --- | --- | --- | --- |
-| [SC-001](#sc-001-sign-in-and-sign-out) | Sign in and sign out | Smoke | Nobody at first. The case signs in as a standard user. |
+| [SC-001](#sc-001-sign-in-and-sign-out) | Sign in and sign out | Smoke | Nobody at first. The browser has a standard user's certificate. |
 | [SC-002](#sc-002-dashboard-counts-and-low-stock-products) | Dashboard counts and low-stock products | Smoke | Standard user |
 | [SC-003](#sc-003-search-and-filter-products) | Search and filter products | Regression | Standard user |
 | [SC-004](#sc-004-sort-page-through-and-export-products) | Sort, page through and export products | Regression | Standard user |
@@ -52,18 +52,16 @@ Passwords come from the test team and are never written in this plan or in the r
 ### SC-001 Sign in and sign out
 
 - **Tags:** Smoke
-- **Signed in as:** Nobody at first. The case signs in as a standard user.
+- **Signed in as:** Nobody at first. The browser has a standard user's certificate.
 - **Preconditions:** Signed out of Keycloak.
 - **Test data:**
-  - **Account:** A standard user's username and password
-  - **Wrong password:** Anything that isn't the password, such as wrong-password
+  - **Account:** A standard user's certificate
 
 | Step | Action | Expected result | Pass/Fail |
 | --- | --- | --- | --- |
-| 1 | Open Super Catalog. | Keycloak's sign-in page opens, with the title "Sign in to Super Apps". | |
-| 2 | Enter the username and the wrong password, then select Sign In. | The page says "Invalid username or password." | |
-| 3 | Enter the username and the correct password, then select Sign In. | The Dashboard opens and says "Welcome, \<name>." with the user's name.<br>The user's name is shown at the top right. | |
-| 4 | Open the user menu and select Sign out. | Keycloak's sign-in page opens again. | |
+| 1 | Open Super Catalog. | The Dashboard opens and says "Welcome, \<name>." with the user's name.<br>The user's name is shown at the top right. | |
+| 2 | Open the user menu and select Sign out. | The page says "You're signed out". | |
+| 3 | Select Sign in again. | The Dashboard opens and says "Welcome, \<name>." with the user's name. | |
 
 ### SC-002 Dashboard counts and low-stock products
 

@@ -12,12 +12,6 @@ if (existsSync(envFile)) process.loadEnvFile(envFile);
 // workers inherit it through the environment. The time first makes run folders sort by age.
 process.env.TEST_RUN_ID ??= `${new Date().toISOString().replace(/[:.]/g, '-')}-${randomUUID()}`;
 
-// When a test fails, Playwright saves a text copy of the page in its error context (error-context.md
-// and the report's Error Context). The copy shows what's in each field, passwords included, so it's
-// turned off for every test. Failures still get a screenshot, where password fields show as dots.
-// Playwright doesn't document this variable, so check it still works after upgrading: see the README.
-process.env.PLAYWRIGHT_NO_COPY_PROMPT = '1';
-
 const historyDir = path.join(__dirname, 'playwright-history');
 // Each run's report title says what was tested, with the variables as they're set.
 const reportTitle = [
@@ -92,21 +86,20 @@ export default defineConfig({
     trace: (process.env.TEST_TRACE || 'on-first-retry') as TraceMode,
     // A failing test gets a screenshot of each page it has open, one per user.
     screenshot: 'only-on-failure',
+    // Keycloak's HTTPS certificate comes from the local test CA, which the browsers don't trust.
+    ignoreHTTPSErrors: true,
   },
 
-  // All four run in the browser TEST_BROWSER names. Without a known browser there are no projects,
+  // All three run in the browser TEST_BROWSER names. Without a known browser there are no projects,
   // so Playwright says "No tests found".
   projects: browser
     ? [
         // Signs in every account once and saves the sessions the tests start from.
         { name: 'setup', testDir: './shared', testMatch: /auth\.setup\.ts/, use: browser },
         // The tests on shared accounts: fully parallel when TEST_PARALLEL is true.
-        { name: browserName, use: browser, dependencies: ['setup'], grepInvert: [/@side-account/, /@no-trace/] },
+        { name: browserName, use: browser, dependencies: ['setup'], grepInvert: /@side-account/ },
         // The tests on side accounts change the user's own data, so they run one at a time.
         { name: 'side-accounts', use: browser, dependencies: ['setup'], grep: /@side-account/, workers: 1 },
-        // A trace records what's typed, passwords included. A Gherkin scenario can't turn its trace
-        // off the way a spec file can, so a scenario that types a password is tagged @no-trace and runs here.
-        { name: 'no-trace', use: { ...browser, trace: 'off' }, dependencies: ['setup'], grep: /@no-trace/ },
       ]
     : [],
 });

@@ -10,34 +10,44 @@ import { BrowserRouter } from 'react-router';
 import App from './App';
 import { AuthProvider, startAuth } from './auth';
 import { ToastProvider } from './components/Toasts';
+import SignedOutPage from './pages/SignedOutPage';
 
 const root = createRoot(document.getElementById('root')!);
 
-// Sign in first: startAuth sends the browser to Keycloak and only resolves once signed in.
-startAuth().then(
-  (auth) =>
-    root.render(
-      <StrictMode>
-        <AuthProvider value={auth}>
-          <ToastProvider>
-            <BrowserRouter>
-              <App />
-            </BrowserRouter>
-          </ToastProvider>
-        </AuthProvider>
-      </StrictMode>,
-    ),
-  (error: unknown) =>
-    root.render(
-      <Container className="py-5">
-        <Alert variant="danger">
-          <Alert.Heading as="h1" className="h4">
-            Super Catalog couldn't sign you in
-          </Alert.Heading>
-          <p className="mb-0">
-            {error instanceof Error ? error.message : 'Keycloak did not respond.'} Reload the page to try again.
-          </p>
-        </Alert>
-      </Container>,
-    ),
-);
+// The signed-out page is the one page that doesn't sign in, so signing out doesn't lead straight back in.
+if (window.location.pathname === '/signed-out') {
+  root.render(
+    <StrictMode>
+      <SignedOutPage />
+    </StrictMode>,
+  );
+} else {
+  // Sign in first: startAuth sends the browser to Keycloak and only resolves once signed in.
+  startAuth().then(
+    (auth) =>
+      root.render(
+        <StrictMode>
+          <AuthProvider value={auth}>
+            <ToastProvider>
+              <BrowserRouter>
+                <App />
+              </BrowserRouter>
+            </ToastProvider>
+          </AuthProvider>
+        </StrictMode>,
+      ),
+    (error: unknown) =>
+      root.render(
+        <Container className="py-5">
+          <Alert variant="danger">
+            <Alert.Heading as="h1" className="h4">
+              Super Catalog couldn't sign you in
+            </Alert.Heading>
+            <p className="mb-0">
+              {error instanceof Error ? error.message : 'Keycloak did not respond.'} Reload the page to try again.
+            </p>
+          </Alert>
+        </Container>,
+      ),
+  );
+}

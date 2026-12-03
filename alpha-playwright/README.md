@@ -13,9 +13,11 @@ folder and `TEST_APP_URL` to its site.
 | `tests/super-portal`  | `http://localhost:3002/` |
 
 Super Catalog and Super Portal run in the repo's local Docker environment and sign in through its
-Keycloak. Start it from the repo root with `docker compose up -d --wait`. Their tests follow the manual
-test plans in their folders, such as `tests/super-catalog/super-catalog-test-plan.md`. The plans are
-Markdown, so GitHub shows them as pages, and each ID in a plan's Cases table links to its case.
+Keycloak, at `https://localhost:8443`, with client certificates only: there are no passwords. Start it
+from the repo root with `docker compose up -d --wait`, which also creates the test accounts'
+certificates in `pki/certs`. Their tests follow the manual test plans in their folders, such as
+`tests/super-catalog/super-catalog-test-plan.md`. The plans are Markdown, so GitHub shows them as
+pages, and each ID in a plan's Cases table links to its case.
 
 ## Environment variables
 
@@ -24,37 +26,39 @@ your values. Git ignores `.env`.
 
 A variable set in the shell overrides `.env`. A pipeline has no `.env`, so it must set these itself.
 
-| Variable               | What it sets                                   | Values                                              | If not set                       |
-| ---------------------- | ---------------------------------------------- | --------------------------------------------------- | -------------------------------- |
-| `TEST_APP_FOLDER`      | The folder of tests to run                     | A path from this folder, like `tests/super-catalog` | Every test in this project runs  |
-| `TEST_APP_URL`         | The app's address, which `page.goto('/')` uses | A full URL, like `http://localhost:3001/`           | `page.goto('/')` doesn't work    |
-| `TEST_BROWSER`         | The browser to run in                          | `chromium`, `firefox`, `webkit`, `msedge`, `chrome` | "No tests found"                 |
-| `TEST_PARALLEL`        | Whether tests in the same file run at one time | `true` turns it on; anything else is off            | Off                              |
-| `TEST_RETRIES`         | How many times a failing test is retried       | A whole number                                      | `0`                              |
-| `TEST_WORKERS`         | How many tests run at once                     | A whole number, not a percentage                    | Half the CPU cores               |
-| `TEST_TRACE`           | When a test's trace is recorded and kept       | A trace mode, listed in `.env.example`              | `on-first-retry`                 |
-| `TEST_HISTORY_KEEP`    | How many local runs `playwright-history` keeps | A whole number                                      | `20`                             |
-| `TEST_PASSWORD_<USER>` | A test account's password                      | Its password; `.env.example` has the local ones     | Signing in as that account fails |
-| `TEST_ADMIN_USERNAME`  | The admin account's username                   | A username                                          | No effect yet: no test reads it  |
-| `TEST_ADMIN_PASSWORD`  | The admin account's password                   | A password                                          | No effect yet: no test reads it  |
+| Variable                      | What it sets                                     | Values                                                 | If not set                      |
+| ----------------------------- | ------------------------------------------------ | ------------------------------------------------------ | ------------------------------- |
+| `TEST_APP_FOLDER`             | The folder of tests to run                       | A path from this folder, like `tests/super-catalog`    | Every test in this project runs |
+| `TEST_APP_URL`                | The app's address, which `page.goto('/')` uses   | A full URL, like `http://localhost:3001/`              | `page.goto('/')` doesn't work   |
+| `TEST_BROWSER`                | The browser to run in                            | `chromium`, `firefox`, `webkit`, `msedge`, `chrome`    | "No tests found"                |
+| `TEST_PARALLEL`               | Whether tests in the same file run at one time   | `true` turns it on; anything else is off               | Off                             |
+| `TEST_RETRIES`                | How many times a failing test is retried         | A whole number                                         | `0`                             |
+| `TEST_WORKERS`                | How many tests run at once                       | A whole number, not a percentage                       | Half the CPU cores              |
+| `TEST_TRACE`                  | When a test's trace is recorded and kept         | A trace mode, listed in `.env.example`                 | `on-first-retry`                |
+| `TEST_HISTORY_KEEP`           | How many local runs `playwright-history` keeps   | A whole number                                         | `20`                            |
+| `TEST_KEYCLOAK_URL`           | Keycloak's address, which gets the certificates  | A full URL, like `https://localhost:8443`              | Signing in fails                |
+| `TEST_CERTIFICATE_FOLDER`     | The folder of the test accounts' certificates    | A path from this folder, like `../pki/certs`           | Signing in fails                |
+| `TEST_CERTIFICATE_PASSPHRASE` | The passphrase that opens the certificate files  | The passphrase; `.env.example` has the local one       | Signing in fails                |
+| `TEST_ADMIN_USERNAME`         | The admin account's username                     | A username                                             | No effect yet: no test reads it |
+| `TEST_ADMIN_PASSWORD`         | The admin account's password                     | A password                                             | No effect yet: no test reads it |
 
 - `TEST_APP_FOLDER` and `TEST_APP_URL` go together. If they don't match, one app's tests run against
   the other app's site.
-- `TEST_PASSWORD_<USER>` is one variable per test account, named after its username, such as
-  `TEST_PASSWORD_ADMIN1` for admin1. Super Catalog and Super Portal's tests use admin1, standard1 and
-  standard2.
+- Each test account signs in with a client certificate of its own: a `.pfx` file in
+  `TEST_CERTIFICATE_FOLDER`, named after its username, such as `admin1.pfx` for admin1. The
+  certificate's common name (CN) is the username. Super Catalog and Super Portal's tests use admin1,
+  standard1 and standard2. In the local Docker environment, `docker compose up` creates every account's
+  certificate in `pki/certs` from a local test CA. Other environments' certificates come from the test
+  team and never go in the repo.
+- The browser only offers a certificate to `TEST_KEYCLOAK_URL`'s origin. Keycloak's own HTTPS
+  certificate comes from the same local test CA, which the browsers don't trust, so
+  `playwright.config.ts` sets `ignoreHTTPSErrors: true`.
 - `msedge` and `chrome` run the Microsoft Edge and Google Chrome installed on the machine. The other
   three are browsers Playwright downloads, which aren't digitally signed, so Windows Smart App Control
   can block them. Where it's turned on, use `msedge` or `chrome`.
-- Keep real passwords in `.env` or in masked pipeline variables, never in `.env.example`.
-- A trace records what a test typed, passwords included. In a test that types a password, turn traces
-  off with `test.use({ trace: 'off' })`.
-- A failing test gets a screenshot of each user's page. Password fields show as dots.
-- A failing test's error context (`error-context.md`, and Error Context in the report) has the error
-  and the test's code, but no text copy of the page. Playwright's copy shows what's in each field,
-  passwords included, so `playwright.config.ts` turns it off with `PLAYWRIGHT_NO_COPY_PROMPT`.
-  Playwright doesn't document that variable, so after upgrading Playwright, check it still works: make
-  a test type a password and then fail, and search its `test-results` folder for the password.
+- Keep other environments' passphrases in `.env` or in masked pipeline variables, never in
+  `.env.example`.
+- A failing test gets a screenshot of each user's page.
 - `CI` isn't set by you: most pipelines set it automatically. When it's set, a run that contains
   `test.only` fails.
 
@@ -114,11 +118,6 @@ the navbar, alerts, wizards and dialogs. The base page gives each one:
   it, use `await expect(adminUser.page).toHaveTitle(...)`, which waits for it.
 - `takeScreenshot(name)`: a full-page screenshot, added to the test's report under that name. It only
   works while a test is running.
-- `fillSecret(secretInput, secret)`: types a password into a field without it showing in the report. It
-  sets the field's value inside the browser, so the report shows a click and an evaluate, never the
-  password. A trace would still record it, so a test that types a password turns its trace off. Call it
-  on the page object that has the field:
-  `await signedOutUser.keycloakPage.fillSecret(signedOutUser.keycloakPage.passwordInput, password)`.
 
 Each app's page objects go in a `pages` folder in that app's test folder. For example,
 `tests/super-catalog/pages/products.page.ts` is Super Catalog's Products page. Parts that appear on many
@@ -224,7 +223,7 @@ await adminUser.productFormPage.createButton.click();
   return (await standardUser.equipmentWizard.newRequestNumberText.innerText()).trim();
   ```
 
-The base page's four methods are the team's agreed exception.
+The base page's three methods are the team's agreed exception.
 
 Helpers outside page objects are only for tricks and test data, such as the `test-data.ts` files, which
 make unique names, SKUs, dates and products.
@@ -239,10 +238,11 @@ const csvDownload = await downloadPromise;
 
 ## Signing in
 
-Before any test, the `setup` project (`shared/auth.setup.ts`) signs in every account once and saves
-each session to `playwright/.auth`. That folder is git-ignored; keep it out of pipeline artifacts too,
-since the files hold sign-in cookies. The setup records no traces, and the report shows each sign-in
-as a test, so a failed sign-in is easy to spot.
+Before any test, the `setup` project (`shared/auth.setup.ts`) signs in every account once with its
+client certificate and saves each session to `playwright/.auth`. Nothing is typed: the app sends the
+browser to Keycloak, which signs in from the certificate and sends it back. That folder is git-ignored;
+keep it out of pipeline artifacts too, since the files hold sign-in cookies. The report shows each
+sign-in as a test, so a failed sign-in is easy to spot.
 
 Super Catalog and Super Portal's tests import `test` and `expect` from their app's `fixtures.ts`. A
 test asks for the users it needs by name, the same way it asks for any fixture:
@@ -251,17 +251,17 @@ test asks for the users it needs by name, the same way it asks for any fixture:
 test('SP-006 An admin approves a request', { tag: '@smoke' }, async ({ standardUser, adminUser }) => {
 ```
 
-Each user has a browser of their own, started from their saved session, with every page object for
-the app on it. Each also has their `page`, their `account` (such as `adminUser.account.name`) and
-`keycloakPage`, Keycloak's sign-in page. Playwright only opens browsers for the users a test asks for, and
-the trace shows every user's page.
+Each user has a browser of their own, started from their saved session and holding their account's
+certificate, with every page object for the app on it. Each also has their `page`, their `account`
+(such as `adminUser.account.name`) and `keycloakPage`, for Keycloak's error page. Playwright only
+opens browsers for the users a test asks for, and the trace shows every user's page.
 
 | User               | Account   | Use it for                                                                        |
 | ------------------ | --------- | --------------------------------------------------------------------------------- |
 | `standardUser`     | standard1 | Most tests: shared by many tests at the same time                                 |
 | `adminUser`        | admin1    | Admin tests: also shared                                                          |
 | `standardSideUser` | standard2 | A test that changes the user's own data, such as Settings. Tag it `@side-account` |
-| `signedOutUser`    | none      | A test that signs in itself, such as the sign-in test                             |
+| `signedOutUser`    | standard1 | A test that starts with no saved session, such as the sign-in test                |
 
 Tests on a shared account run at the same time as each other, so they mustn't change anything stored
 for the user, such as settings or preferences. They create records with unique names and check only

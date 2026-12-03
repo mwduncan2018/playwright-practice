@@ -1,7 +1,7 @@
 # Super Apps
 
 A practice repo for Playwright test automation: four test projects and two example apps to test,
-all signing in through Keycloak.
+all signing in through Keycloak with client certificates (PKI), not passwords.
 
 | Folder | What it holds | Status |
 | --- | --- | --- |
@@ -14,8 +14,9 @@ all signing in through Keycloak.
 
 The files at the root make up the local environment the tests run against:
 
-- `docker-compose.yml` starts Keycloak, Super Catalog and Super Portal.
-- `keycloak-realm.json` defines the users, roles and app clients that Keycloak loads.
+- `docker-compose.yml` makes the test certificates, then starts Keycloak, Super Catalog and Super Portal.
+- `keycloak-realm.json` defines the users, roles, app clients and certificate sign-in that Keycloak loads.
+- `pki/` makes the test CA and the users' certificates: see [pki/README.md](pki/README.md).
 - `.gitattributes` keeps Unix line endings, so files still work inside Linux containers when the
   repo is checked out on Windows.
 
@@ -26,7 +27,7 @@ Docker Desktop must be running.
 ```bash
 docker compose up -d --build --wait   # build the apps, start everything, wait until it's ready
 docker compose ps                     # what's running, and whether it's healthy
-docker compose logs super-portal      # one service's log: keycloak, super-catalog or super-portal
+docker compose logs super-portal      # one service's log: certificates, keycloak, super-catalog or super-portal
 docker compose down                   # stop, and throw away all data and sign-ins
 ```
 
@@ -45,10 +46,11 @@ Each app reloads its sample data every time it starts, so `docker compose restar
 | | |
 | --- | --- |
 | Version | 26.8.2, pinned in `docker-compose.yml` |
-| Realm | `super-apps`, shown as "Super Apps" on the sign-in page |
-| Try a sign-in | http://localhost:8080/realms/super-apps/account |
-| Admin console | http://localhost:8080/admin, local account `admin` / `admin` |
-| Token issuer | `http://localhost:8080/realms/super-apps` |
+| Realm | `super-apps`, shown as "Super Apps" on Keycloak's pages |
+| Sign-in | A client certificate only, through the "browser certificate" flow. No passwords |
+| Try a sign-in | https://localhost:8443/realms/super-apps/account, with a user's certificate imported |
+| Admin console | https://localhost:8443/admin, local account `admin` / `admin` |
+| Token issuer | `https://localhost:8443/realms/super-apps` |
 
 Keycloak is bound to 127.0.0.1, so other machines on your network can't reach it. To use a
 different admin console account, set `KEYCLOAK_ADMIN_USERNAME` and `KEYCLOAK_ADMIN_PASSWORD` before
@@ -56,8 +58,8 @@ the container is created.
 
 ### Users
 
-Both apps share these users. Each password is the username followed by `-password`, so admin1's is
-`admin1-password`.
+Both apps share these users. None has a password: each signs in with their own certificate,
+`pki/certs/<username>.pfx`, whose common name is the username.
 
 | Username | Name | Role |
 | --- | --- | --- |

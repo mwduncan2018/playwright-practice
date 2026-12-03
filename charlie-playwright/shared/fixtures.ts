@@ -1,7 +1,7 @@
 import { type Browser, type Page, expect } from '@playwright/test';
 import { test as base } from 'playwright-bdd';
 
-import { type Account, account, type AccountName, sessionFile } from './accounts';
+import { type Account, account, type AccountName, clientCertificates, sessionFile } from './accounts';
 import { KeycloakPage } from './keycloak.page';
 
 interface UserBasics {
@@ -23,15 +23,17 @@ export interface Users<AppPages> {
 export function testWithUsers<AppPages extends object>(createAppPages: (page: Page) => AppPages) {
   async function openAs<User>(
     browser: Browser,
-    accountName: AccountName | undefined,
+    accountName: AccountName,
+    startSignedIn: boolean,
     createUser: (userBasics: UserBasics) => User,
     use: (user: User) => Promise<void>,
   ): Promise<void> {
     const browserContext = await browser.newContext({
-      storageState: accountName ? sessionFile(accountName) : undefined,
+      clientCertificates: clientCertificates(accountName),
+      storageState: startSignedIn ? sessionFile(accountName) : undefined,
     });
     const page = await browserContext.newPage();
-    if (accountName) await page.goto('/');
+    if (startSignedIn) await page.goto('/');
     await use(createUser({ page, keycloakPage: new KeycloakPage(page) }));
     await browserContext.close();
   }
@@ -46,11 +48,11 @@ export function testWithUsers<AppPages extends object>(createAppPages: (page: Pa
 
   return base.extend<Users<AppPages>>({
     standardUser: async ({ browser }, use) => {
-      await openAs(browser, 'standard', signedIn('standard'), use);
+      await openAs(browser, 'standard', true, signedIn('standard'), use);
     },
 
     adminUser: async ({ browser }, use) => {
-      await openAs(browser, 'admin', signedIn('admin'), use);
+      await openAs(browser, 'admin', true, signedIn('admin'), use);
     },
 
     standardSideUser: async ({ browser }, use, testInfo) => {
@@ -60,13 +62,14 @@ export function testWithUsers<AppPages extends object>(createAppPages: (page: Pa
             'test @side-account, which runs it one test at a time, apart from the tests on shared accounts.',
         );
       }
-      await openAs(browser, 'standard-side', signedIn('standard-side'), use);
+      await openAs(browser, 'standard-side', true, signedIn('standard-side'), use);
     },
 
     signedOutUser: async ({ browser }, use) => {
       await openAs(
         browser,
-        undefined,
+        'standard',
+        false,
         (userBasics): SignedOutUser<AppPages> => ({ ...createAppPages(userBasics.page), ...userBasics }),
         use,
       );

@@ -120,7 +120,7 @@ Checks follow Playwright's advice to [use web-first assertions](https://playwrig
 ## Page objects
 
 - **Every page object class extends the base page** (`shared/base.page.ts`), pages and components alike: navbar, alerts, wizards, dialogs.
-- **The base page stays small:** `getCurrentUrl()`, `getTabTitle()`, `takeScreenshot(name)` and `fillSecret(secretInput, secret)`. `fillSecret` is its one wrapper around fill, because it keeps a password out of the report, which Playwright's `fill` doesn't. No other wrappers around click, fill or waiting.
+- **The base page stays small:** `getCurrentUrl()`, `getTabTitle()` and `takeScreenshot(name)`. No wrappers around click, fill or waiting.
 - **One class per file**, named after the class and ending in what it is: `home.page.ts`, `announcement.wizard.ts`, `confirm.dialog.ts`.
 - **Where they live:** page objects go in `tests/<app>/pages`. Each app's `fixtures.ts` puts every page and component on each user.
 - **Shared parts are their own components,** such as `NavbarPage` for the menu and `AlertsPage` for messages, not an abstract layout base class.
@@ -161,16 +161,15 @@ Checks follow Playwright's advice to [use web-first assertions](https://playwrig
 
   Name a plain `div` or `span` by what it is to the person using the app, never `Div`. Lookup methods are named the same way: `productRow(sku)`, `statusCell(...)`.
 
-## Users, sign-in and passwords
+## Users, sign-in and certificates
 
-- **Steps ask for users by name,** as fixtures. Each user has their own browser, started from a saved session, with every page object on it, plus `page`, `account` and `keycloakPage`. A signed-in user's browser opens on the app's home page, so the navbar is there from the first step. The signed-out user's starts empty. See Playwright's [Testing multiple roles with POM fixtures](https://playwright.dev/docs/auth#testing-multiple-roles-with-pom-fixtures).
+- **Steps ask for users by name,** as fixtures. Each user has their own browser, started from a saved session, with every page object on it, plus `page`, `account` and `keycloakPage`. A signed-in user's browser opens on the app's home page, so the navbar is there from the first step. Each user's browser has their account's client certificate. The signed-out user's has the standard account's certificate but no session, and starts empty. See Playwright's [Testing multiple roles with POM fixtures](https://playwright.dev/docs/auth#testing-multiple-roles-with-pom-fixtures).
 - **Sign in once,** in the setup project, and reuse the saved sessions, as in Playwright's [Multiple signed in roles](https://playwright.dev/docs/auth#multiple-signed-in-roles). `playwright/.auth` is git-ignored and kept out of pipeline artifacts.
 - **Shared accounts** (`standardUser`, `adminUser`) run in many tests at once. Those tests never change the user's stored data, such as settings, and never sign out.
 - **A scenario that changes the user's own data** uses `standardSideUser` and is tagged `@side-account`, which runs it on its own.
-- **Passwords live only in environment variables** (`TEST_PASSWORD_<USERNAME>`: `.env` locally, masked variables in a pipeline). Never in repo files, reports or traces.
-  - Type passwords with the base page's `fillSecret`, called on the page object that has the field: `await signedOutUser.keycloakPage.fillSecret(signedOutUser.keycloakPage.passwordInput, standardAccount.password);`
-  - Tag a scenario that types a password `@no-trace`, which runs it in the `no-trace` project with traces off. A feature can't turn its own traces off the way a spec file's `test.use({ trace: 'off' })` does.
-- **Failures:** screenshots are taken on failure, where password fields show as dots. Playwright's text copy of the page is turned off (`PLAYWRIGHT_NO_COPY_PROMPT`), because it shows what's in every field, passwords included.
+- **Sign in with client certificates, never passwords.** Keycloak is certificate-only. Each browser context gets its account's `.pfx` through Playwright's `clientCertificates` option, for Keycloak's address only (`TEST_KEYCLOAK_URL`). Nothing is typed on Keycloak's pages.
+- **Certificates and passphrases stay out of the repo:** the folder is `TEST_CERTIFICATE_FOLDER` and the passphrase `TEST_CERTIFICATE_PASSPHRASE` (`.env` locally, masked variables and files in a pipeline). The local Docker environment's own test certificates are made by `docker compose up` in the git-ignored `pki/certs`.
+- **Failures:** screenshots, traces and Playwright's text copy of the page are all kept, because no test types a secret.
 
 ## Test data and parallel runs
 

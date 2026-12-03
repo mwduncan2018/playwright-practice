@@ -56,7 +56,7 @@ interface PortalScenarioContext {
   requestNumber: string;
 }
 
-const plan = testPlan('Super Portal Manual Test Plan', '1.4');
+const plan = testPlan('Super Portal Manual Test Plan', '1.5');
 
 export const test = testWithUsers(createPortalPages).extend<{
   testAnnouncement: TestAnnouncement;

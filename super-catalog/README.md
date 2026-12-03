@@ -69,7 +69,7 @@ environment:
 
 | Variable | What it sets | In the local environment |
 | --- | --- | --- |
-| `KEYCLOAK_URL` | Keycloak's address for browsers, and the token issuer | `http://localhost:8080` |
+| `KEYCLOAK_URL` | Keycloak's address for browsers, and the token issuer | `https://localhost:8443` |
 | `KEYCLOAK_INTERNAL_URL` | Keycloak's address for the back end, to fetch signing keys | `http://keycloak:8080` |
 | `KEYCLOAK_REALM` | The realm | `super-apps` |
 | `KEYCLOAK_CLIENT_ID` | This app's client in that realm | `super-catalog` |

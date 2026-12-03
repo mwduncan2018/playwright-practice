@@ -6,33 +6,52 @@ export interface Account {
   role: Role;
   username: string;
   name: string;
-  password: string;
+}
+
+export interface ClientCertificate {
+  origin: string;
+  pfxPath: string;
+  passphrase: string;
 }
 
 export const ACCOUNTS = {
   admin: { role: 'admin', username: 'admin1', name: 'Admin One' },
   standard: { role: 'standard', username: 'standard1', name: 'Standard One' },
   'standard-side': { role: 'standard', username: 'standard2', name: 'Standard Two' },
-} as const satisfies Record<string, Omit<Account, 'password'>>;
+} as const satisfies Record<string, Account>;
 
 export type AccountName = keyof typeof ACCOUNTS;
 export const ACCOUNT_NAMES = Object.keys(ACCOUNTS) as AccountName[];
 
-export function passwordVariable(username: string): string {
-  return `TEST_PASSWORD_${username.toUpperCase().replace(/[^A-Z0-9]/g, '_')}`;
+export function account(accountName: AccountName): Account {
+  return ACCOUNTS[accountName];
 }
 
-export function account(accountName: AccountName): Account {
-  const { role, username, name } = ACCOUNTS[accountName];
-  const passwordVariableName = passwordVariable(username);
-  const password = process.env[passwordVariableName];
-  if (!password) {
+function requiredVariable(variableName: string): string {
+  const value = process.env[variableName];
+  if (!value) {
     throw new Error(
-      `${passwordVariableName} isn't set, so the tests can't sign in as ${username}. ` +
-        'Set it in charlie-playwright/.env locally, or as a masked CI variable.',
+      `${variableName} isn't set, so the tests can't sign in with a certificate. ` +
+        'Set it in charlie-playwright/.env locally, or as a CI variable.',
     );
   }
-  return { role, username, name, password };
+  return value;
+}
+
+export function certificateFile(username: string): string {
+  const certificateFolder = path.resolve(__dirname, '..', requiredVariable('TEST_CERTIFICATE_FOLDER'));
+  return path.join(certificateFolder, `${username}.pfx`);
+}
+
+/** The account's client certificate, for a browser context's clientCertificates. */
+export function clientCertificates(accountName: AccountName): ClientCertificate[] {
+  return [
+    {
+      origin: new URL(requiredVariable('TEST_KEYCLOAK_URL')).origin,
+      pfxPath: certificateFile(account(accountName).username),
+      passphrase: requiredVariable('TEST_CERTIFICATE_PASSPHRASE'),
+    },
+  ];
 }
 
 export function sessionFile(accountName: AccountName): string {

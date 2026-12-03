@@ -14,6 +14,7 @@ import { NavbarPage } from './pages/navbar.page';
 import { ProductFormPage } from './pages/product-form.page';
 import { ProductPage } from './pages/product.page';
 import { ProductsPage } from './pages/products.page';
+import { SignedOutPage } from './pages/signed-out.page';
 import { newTestCategory, newTestProduct, type TestCategory, type TestProduct } from './test-data';
 
 function createCatalogPages(page: Page) {
@@ -31,6 +32,7 @@ function createCatalogPages(page: Page) {
     deleteCategoryDialog: new ConfirmDialog(page, 'Delete category'),
     activityLogPage: new ActivityLogPage(page),
     accessDeniedPage: new AccessDeniedPage(page),
+    signedOutPage: new SignedOutPage(page),
   };
 }
 
@@ -38,7 +40,7 @@ interface CatalogScenarioContext {
   csvDownload: Download;
 }
 
-const plan = testPlan('Super Catalog Manual Test Plan', '1.2');
+const plan = testPlan('Super Catalog Manual Test Plan', '1.3');
 
 export const test = testWithUsers(createCatalogPages).extend<{
   testProduct: TestProduct;

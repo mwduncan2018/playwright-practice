@@ -28,7 +28,7 @@ class Settings:
 
 
 def _load() -> Settings:
-    keycloak_url = os.environ.get("KEYCLOAK_URL", "http://localhost:8080").rstrip("/")
+    keycloak_url = os.environ.get("KEYCLOAK_URL", "https://localhost:8443").rstrip("/")
     return Settings(
         keycloak_url=keycloak_url,
         keycloak_internal_url=os.environ.get("KEYCLOAK_INTERNAL_URL", keycloak_url).rstrip("/"),

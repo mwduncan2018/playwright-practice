@@ -1,0 +1,58 @@
+# Test certificates (PKI)
+
+Keycloak's `super-apps` realm signs users in with a client certificate only. There are no passwords.
+This folder makes the certificates for the local Docker environment.
+
+- `generate-certificates.sh` creates them with OpenSSL, inside the small image that `Dockerfile` builds.
+- The `certificates` service in `docker-compose.yml` runs it before Keycloak starts, on every
+  `docker compose up`. It only creates files that are missing, so the certificates stay the same
+  between runs.
+- They go in `pki/certs`, which Git ignores.
+
+| File | What it is |
+| --- | --- |
+| `ca.crt`, `ca.key` | The test CA, "Super Apps Test CA". Keycloak trusts the certificates it signs. |
+| `keycloak/keycloak.crt`, `keycloak/keycloak.key`, `keycloak/ca.crt` | Keycloak's HTTPS certificate for `localhost`, and the CA certificate it trusts. Only this folder is mounted into Keycloak. |
+| `admin1.pfx` … `admin4.pfx`, `standard1.pfx` … `standard4.pfx` | One client certificate and key per user. The certificate's common name (CN) is the username. |
+| `<user>.crt` | The same certificate without its key, to look at |
+
+The `.pfx` files are protected by the passphrase `super-apps-test`. To use another one, set
+`CERTIFICATE_PASSPHRASE` before the first `docker compose up`. Changing it later doesn't change the
+`.pfx` files that already exist, so delete `pki/certs` after changing it.
+
+The user and Keycloak certificates last 825 days and the CA 10 years. A certificate that expires within
+30 days is made again on the next `docker compose up`. To start again with a new CA and new
+certificates, delete `pki/certs` and run `docker compose up -d --wait`. Any certificate imported into
+Windows then has to be imported again.
+
+## How Keycloak uses them
+
+- Keycloak serves HTTPS at https://localhost:8443 and asks every browser for a client certificate
+  signed by the test CA.
+- The realm's browser flow, "browser certificate", signs the user in from the certificate: the CN is
+  matched to a username or email. There's no confirmation screen and no password form. A browser
+  without a certificate gets Keycloak's error page.
+- The admin console (`master` realm) still uses its admin password.
+- The app back ends still reach Keycloak over HTTP at `http://keycloak:8080` inside the Docker
+  network. That port isn't published to this machine.
+
+## Signing in by hand
+
+The Playwright tests read the `.pfx` files directly, so they need nothing installed. To use the apps
+yourself in Chrome or Edge, import the certificate of the user you want to be into Windows:
+
+```powershell
+Import-PfxCertificate -FilePath .\pki\certs\standard1.pfx -CertStoreLocation Cert:\CurrentUser\My -Password (Read-Host -AsSecureString "Passphrase")
+```
+
+Or double-click the `.pfx` file, choose Current User, enter the passphrase and put it in Personal.
+The browser then offers a certificate picker on Keycloak's page. The first visit to
+https://localhost:8443 shows a certificate warning, because Windows doesn't trust the test CA: click
+through it. Don't add the test CA to Windows' trusted roots: anyone with `ca.key` could then make
+certificates your browser trusts for any site.
+
+To remove the imported certificates:
+
+```powershell
+Get-ChildItem Cert:\CurrentUser\My | Where-Object Issuer -like "*Super Apps Test CA*" | Remove-Item
+```
