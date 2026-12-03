@@ -19,8 +19,6 @@ A variable set in the shell overrides `.env`. A pipeline has no `.env`, so it mu
 | `TEST_WORKERS`        | How many tests run at once                       | A whole number, not a percentage                    | Half the CPU cores                        |
 | `TEST_TRACE`          | When a test's trace is recorded and kept         | A trace mode, listed in `.env.example`              | `on-first-retry`                          |
 | `TEST_HISTORY_KEEP`   | How many local runs `playwright-history` keeps   | A whole number                                      | `20`                                      |
-| `TEST_ADMIN_USERNAME` | The admin account's username                     | A username                                          | No effect yet: no test reads it           |
-| `TEST_ADMIN_PASSWORD` | The admin account's password                     | A password                                          | No effect yet: no test reads it           |
 
 - `TEST_APP_FOLDER` and `TEST_APP_URL` go together. If they don't match, one app's tests run against
   the other app's site.

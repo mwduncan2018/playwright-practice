@@ -39,8 +39,6 @@ A variable set in the shell overrides `.env`. A pipeline has no `.env`, so it mu
 | `TEST_KEYCLOAK_URL`           | Keycloak's address, which gets the certificates  | A full URL, like `https://localhost:8443`              | Signing in fails                |
 | `TEST_CERTIFICATE_FOLDER`     | The folder of the test accounts' certificates    | A path from this folder, like `../pki/certs`           | Signing in fails                |
 | `TEST_CERTIFICATE_PASSPHRASE` | The passphrase that opens the certificate files  | The passphrase; `.env.example` has the local one       | Signing in fails                |
-| `TEST_ADMIN_USERNAME`         | The admin account's username                     | A username                                             | No effect yet: no test reads it |
-| `TEST_ADMIN_PASSWORD`         | The admin account's password                     | A password                                             | No effect yet: no test reads it |
 
 - `TEST_APP_FOLDER` and `TEST_APP_URL` go together. If they don't match, one app's tests run against
   the other app's site.
