@@ -39,20 +39,31 @@ Windows then has to be imported again.
 ## Signing in by hand
 
 The Playwright tests read the `.pfx` files directly, so they need nothing installed. To use the apps
-yourself in Chrome or Edge, import the certificate of the user you want to be into Windows:
+yourself in Edge or Chrome, put the users' certificates into Windows. From the repo root:
 
 ```powershell
-Import-PfxCertificate -FilePath .\pki\certs\standard1.pfx -CertStoreLocation Cert:\CurrentUser\My -Password (Read-Host -AsSecureString "Passphrase")
+.\pki\install-certificates.ps1
 ```
 
-Or double-click the `.pfx` file, choose Current User, enter the passphrase and put it in Personal.
-The browser then offers a certificate picker on Keycloak's page. The first visit to
-https://localhost:8443 shows a certificate warning, because Windows doesn't trust the test CA: click
-through it. Don't add the test CA to Windows' trusted roots: anyone with `ca.key` could then make
+It installs all eight users into Current User > Personal. It needs no admin rights and is safe to run
+again: it skips certificates that are already there, and replaces ones that `pki/certs` no longer
+has, such as after the folder was made again. It never adds the test CA to Windows' trusted roots.
+
+| To | Run |
+| --- | --- |
+| Install only some users | `.\pki\install-certificates.ps1 -Users standard1, admin1` |
+| See what it would do, without changing anything | `.\pki\install-certificates.ps1 -WhatIf` |
+| Remove every Super Apps certificate and its key | `.\pki\install-certificates.ps1 -Remove` |
+
+The passphrase is `CERTIFICATE_PASSPHRASE` if it's set, otherwise `super-apps-test`, or pass
+`-Passphrase`. If PowerShell refuses to run scripts on this machine, run it with
+`powershell -ExecutionPolicy Bypass -File .\pki\install-certificates.ps1`.
+
+Then open http://localhost:3001. The first visit to https://localhost:8443 shows a certificate
+warning, because Windows doesn't trust the test CA: select Advanced, then Continue. The browser then
+offers a certificate picker: choose the user to sign in as. It remembers the choice until every
+browser window is closed, so to switch users, close the browser or use an InPrivate window. Don't add
+the test CA to Windows' trusted roots to get rid of the warning: anyone with `ca.key` could then make
 certificates your browser trusts for any site.
 
-To remove the imported certificates:
-
-```powershell
-Get-ChildItem Cert:\CurrentUser\My | Where-Object Issuer -like "*Super Apps Test CA*" | Remove-Item
-```
+Firefox keeps its own certificates, so it doesn't see these.
