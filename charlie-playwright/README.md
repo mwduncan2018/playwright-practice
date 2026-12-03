@@ -92,8 +92,6 @@ A variable set in the shell overrides `.env`. A pipeline has no `.env`, so it mu
 | `TEST_KEYCLOAK_URL`    | Keycloak's address, which asks for certificates | A full URL, like `https://localhost:8443`          | Signing in fails                 |
 | `TEST_CERTIFICATE_FOLDER` | The folder of the accounts' `.pfx` files    | A path from this folder, like `../pki/certs`        | Signing in fails                 |
 | `TEST_CERTIFICATE_PASSPHRASE` | The passphrase of the `.pfx` files      | The local one is in `.env.example`                  | Signing in fails                 |
-| `TEST_ADMIN_USERNAME`  | The admin account's username                   | A username                                          | No effect yet: no test reads it  |
-| `TEST_ADMIN_PASSWORD`  | The admin account's password                   | A password                                          | No effect yet: no test reads it  |
 
 - `TEST_APP_FOLDER` and `TEST_APP_URL` go together. If they don't match, one app's tests run against
   the other app's site.
@@ -299,11 +297,12 @@ const csvDownload = await downloadPromise;
 
 ## Signing in
 
-Before any test, the `setup` project (`shared/auth.setup.ts`) signs in every account once with its
-client certificate and saves each session to `playwright/.auth`. Nothing is typed: the app sends the
-browser to Keycloak, which reads the certificate and sends it straight back. That folder is
-git-ignored; keep it out of pipeline artifacts too, since the files hold sign-in cookies. The report
-shows each sign-in as a test, so a failed sign-in is easy to spot.
+Each user signs in on demand with their client certificate in a fresh browser context of their own.
+Nothing is typed: the app sends the browser to Keycloak, which reads the certificate and sends it
+straight back. Before the first step runs, the fixture waits for the user menu to show the expected
+account's name, and reports Keycloak's error or certificate load problems clearly if sign-in fails.
+See [multi-user-pki-auth.md](multi-user-pki-auth.md) for the full design rationale, ranked
+alternatives, local benchmark numbers, and workplace scaling triggers.
 
 Each app's step files import `When`, `Then` and `expect` from the app's `fixtures.ts`. A step asks for
 the users it needs by name, the same way it asks for any fixture:
@@ -313,23 +312,24 @@ the users it needs by name, the same way it asks for any fixture:
 When('the admin user selects Approve for the request, enters the note, and selects Approve', async ({ adminUser, scenarioContext }) => {
 ```
 
-Each user has a browser of their own, with their account's certificate, started from their saved
-session, with every page object for the app on it. A signed-in user's browser opens on the app's home
-page, the Dashboard or Home, so the navbar is there from the first step. The signed-out user's browser
-has the standard account's certificate but no session, and starts empty. Each also has their `page`,
-their `account` (such as `adminUser.account.name`) and `keycloakPage`, for Keycloak's error page. Playwright only opens browsers for the users a test asks for, and
-the trace shows every user's page.
+Each user gets a fresh browser context of their own, with their account's certificate and every page
+object for the app on it. A signed-in user's browser opens on the app's home page, the Dashboard or
+Home, so the navbar is there from the first step. The signed-out user's browser has the standard
+account's certificate and starts on a blank page so the sign-in scenario controls the first visit.
+Each also has their `page`, their `account` (such as `adminUser.account.name`) and `keycloakPage`,
+for Keycloak's error page. Playwright only opens browsers for the users a test asks for, and the
+trace shows every user's page.
 
 | User               | Account   | Use it for                                                                        |
 | ------------------ | --------- | --------------------------------------------------------------------------------- |
 | `standardUser`     | standard1 | Most tests: shared by many tests at the same time                                 |
 | `adminUser`        | admin1    | Admin tests: also shared                                                          |
 | `standardSideUser` | standard2 | A test that changes the user's own data, such as Settings. Tag it `@side-account` |
-| `signedOutUser`    | standard1 | A test that signs in itself, such as the sign-in test: certificate, no session    |
+| `signedOutUser`    | standard1 | A test that signs in itself, such as the sign-in test: certificate, blank page    |
 
 Tests on a shared account run at the same time as each other, so they mustn't change anything stored
 for the user, such as settings or preferences. They create records with unique names and check only
-those, and they never sign out of the shared session. A test that has to change the user's own data
-uses `standardSideUser` and is tagged `@side-account`, which runs it in the `side-accounts` project, one
-test at a time. A test that uses `standardSideUser` without the tag fails straight away, before it opens
-a browser.
+those. Each test has its own independent Keycloak session, so signing out in one test doesn't affect
+any other test. A test that has to change the user's own data uses `standardSideUser` and is tagged
+`@side-account`, which runs it in the `side-accounts` project, one test at a time. A test that uses
+`standardSideUser` without the tag fails straight away, before it opens a browser.

@@ -90,16 +90,14 @@ export default defineConfig({
     ignoreHTTPSErrors: true,
   },
 
-  // All three run in the browser TEST_BROWSER names. Without a known browser there are no projects,
+  // Both run in the browser TEST_BROWSER names. Without a known browser there are no projects,
   // so Playwright says "No tests found".
   projects: browser
     ? [
-        // Signs in every account once and saves the sessions the tests start from.
-        { name: 'setup', testDir: './shared', testMatch: /auth\.setup\.ts/, use: browser },
         // The tests on shared accounts: fully parallel when TEST_PARALLEL is true.
-        { name: browserName, use: browser, dependencies: ['setup'], grepInvert: /@side-account/ },
+        { name: browserName, use: browser, grepInvert: /@side-account/ },
         // The tests on side accounts change the user's own data, so they run one at a time.
-        { name: 'side-accounts', use: browser, dependencies: ['setup'], grep: /@side-account/, workers: 1 },
+        { name: 'side-accounts', use: browser, grep: /@side-account/, workers: 1 },
       ]
     : [],
 });

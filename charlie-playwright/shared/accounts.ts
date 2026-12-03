@@ -21,7 +21,6 @@ export const ACCOUNTS = {
 } as const satisfies Record<string, Account>;
 
 export type AccountName = keyof typeof ACCOUNTS;
-export const ACCOUNT_NAMES = Object.keys(ACCOUNTS) as AccountName[];
 
 export function account(accountName: AccountName): Account {
   return ACCOUNTS[accountName];
@@ -52,8 +51,4 @@ export function clientCertificates(accountName: AccountName): ClientCertificate[
       passphrase: requiredVariable('TEST_CERTIFICATE_PASSPHRASE'),
     },
   ];
-}
-
-export function sessionFile(accountName: AccountName): string {
-  return path.join(__dirname, '..', 'playwright', '.auth', `${accountName}.json`);
 }
