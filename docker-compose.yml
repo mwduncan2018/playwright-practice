@@ -33,8 +33,9 @@ services:
       KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
       KC_HTTP_ENABLED: "true"
       # HTTPS with the certificate from pki/certs. Keycloak asks every browser for a client
-      # certificate and accepts the ones the test CA signed. The super-apps realm then signs the user
-      # in from that certificate; the admin console still uses the admin password.
+      # certificate, and the super-apps realm signs the user in from it only if the test CA signed it
+      # (x509-cert-auth.casubjectdn in keycloak-realm.json). The admin console still uses the admin
+      # password.
       KC_HTTPS_CERTIFICATE_FILE: /opt/keycloak/conf/pki/keycloak.crt
       KC_HTTPS_CERTIFICATE_KEY_FILE: /opt/keycloak/conf/pki/keycloak.key
       KC_HTTPS_CLIENT_AUTH: request
@@ -87,8 +88,9 @@ services:
 
   super-catalog-proxy:
     # Reverse proxy in front of Super Catalog: handles OIDC + PKI sign-in with
-    # Keycloak, stores encrypted session cookies (_oauth2_proxy_catalog_0/_1), and forwards the
-    # verified Keycloak access token to FastAPI via X-Forwarded-Access-Token.
+    # Keycloak, stores the encrypted session in a cookie (_oauth2_proxy_catalog), and forwards the
+    # verified Keycloak access token to FastAPI via X-Forwarded-Access-Token. oauth2-proxy splits a
+    # cookie over 4,000 characters into _0 and _1; these sessions stay just under that.
     # Uses an app-specific cookie name because localhost:3001 and localhost:3002 share a hostname.
     image: quay.io/oauth2-proxy/oauth2-proxy:v7.8.1-alpine
     command:

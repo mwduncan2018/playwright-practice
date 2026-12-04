@@ -40,6 +40,7 @@
         "x509-cert-auth.mapping-source-selection": "Subject's Common Name",
         "x509-cert-auth.mapper-selection": "Username or Email",
         "x509-cert-auth.regular-expression": "(.*?)(?:$)",
+        "x509-cert-auth.casubjectdn": "CN=Super Apps Test CA,O=Super Apps",
         "x509-cert-auth.crl-checking-enabled": "false",
         "x509-cert-auth.ocsp-checking-enabled": "false",
         "x509-cert-auth.crldp-checking-enabled": "false",

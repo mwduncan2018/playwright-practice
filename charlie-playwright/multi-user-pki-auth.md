@@ -22,7 +22,8 @@ Two well-known patterns describe it:
 
 The stack: each app sits behind `oauth2-proxy` (cookie sessions). Keycloak's browser flow is
 certificate-only: it reads the client certificate, takes the username from its Common Name and sends
-the browser straight back, with no form and no confirmation page.
+the browser straight back, with no form and no confirmation page (the realm turns off the
+confirmation page Keycloak shows by default).
 
 For each user a scenario uses, `openAs()` in `shared/fixtures.ts`:
 
@@ -97,11 +98,21 @@ on this stack showed:
 
 ## When to change it
 
-Keep the features, steps and user fixtures as they are. Change only `shared/fixtures.ts` and
+Keep the features, steps and user fixtures as they are. Change only the files in `shared/` and
 `playwright.config.ts` if one of these turns up at work:
 
 - **Test accounts have no `.pfx` files** (certificates on smart cards only): nothing can sign in
   unattended. Ask for certificate files for the test accounts.
+- **A page comes between choosing the certificate and the app:** Keycloak's "You will be logged in
+  as …" confirmation, which Keycloak shows unless it's turned off, or an oauth2-proxy "Sign in with"
+  page. Add a step to `openAs()` that clicks through it. Without it, every sign-in waits 15 seconds
+  and fails.
+- **The app's own address asks for the certificate too** (Chrome's certificate dialog names the
+  address that asks): add that origin to `clientCertificates()` in `shared/accounts.ts`. Playwright
+  answers a certificate request only for the origins listed there.
+- **A certificate file won't load even with the right passphrase:** older tools export `.pfx` and
+  `.p12` files with encryption that current Node no longer reads. Export the file again with AES
+  encryption.
 - **Keycloak limits sessions per user,** or signing in is slow or unreliable there: sign each user in
   once per worker (a worker-scoped fixture) and reuse that session, with the certificate still
   attached so an expired session signs in again by itself.

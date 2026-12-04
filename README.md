@@ -83,20 +83,48 @@ Both apps share these users. None has a password: each signs in with their own c
 | `super-catalog` | http://localhost:3001 | `super-catalog-proxy` → `super-catalog` |
 | `super-portal` | http://localhost:3002 | `super-portal-proxy` → `super-portal` |
 
-Both apps sit behind `oauth2-proxy`, a reverse proxy that also hands the access token to the page
-(what OAuth's guidance for browser apps calls a token-mediating backend). Each proxy is a confidential
-OIDC client using Authorization Code + PKCE with Keycloak, stores the user's encrypted session in an
-`HttpOnly` cookie (`_oauth2_proxy_catalog` / `_oauth2_proxy_portal`, split across `_0`/`_1` when
-tokens exceed 4 KB; each app has its own name because both are on `localhost`, where a site with one
-app would use the default `_oauth2_proxy`), and forwards the verified access token to FastAPI via
-`X-Forwarded-Access-Token`. Each frontend fetches `/api/me` on startup and stores the token in
+Both apps sit behind `oauth2-proxy`, a reverse proxy that keeps the session and passes the access
+token to the app's back end, which hands it to the page from `/api/me` (together, what OAuth's
+guidance for browser apps calls a token-mediating backend). Each proxy is a confidential OIDC client
+using Authorization Code + PKCE with Keycloak, stores the user's encrypted session in an `HttpOnly`
+cookie (`_oauth2_proxy_catalog` / `_oauth2_proxy_portal`; each app has its own name because both are
+on `localhost`, where a site with one app would use the default `_oauth2_proxy`), and forwards the
+verified access token to FastAPI via `X-Forwarded-Access-Token`. oauth2-proxy splits a cookie into
+`_0` and `_1` when the whole cookie passes 4,000 characters; these sessions stay just under that, so
+each app has one cookie. Each frontend fetches `/api/me` on startup and stores the token in
 `sessionStorage['token']` (repopulating it automatically on reload from the proxy cookie without
 redirecting to Keycloak), and sends it as `Authorization: Bearer` on its other API calls. `/api/me`
 itself and product images carry only the proxy cookie; FastAPI uses the token the proxy forwards
 first. When the session can't be used any more, the next API call gets
-a 401. A page that was loading data signs in again once, through the proxy, and comes back to the
-same page; a change isn't sent again, and the page says nothing was changed. Because both apps
+a 401. A page that was loading data signs in again through the proxy and comes back to the same
+page, at most once a minute per tab; if the next call in that minute still gets a 401, the page
+shows an error. A change isn't sent again, and the page says nothing was changed. Because both apps
 share the same Keycloak realm, signing in to one signs you in to the other in the same browser.
+
+### Compared with the work apps
+
+These apps copy the sign-in of the work apps they're modelled on: a certificate-only Keycloak,
+`oauth2-proxy` with its session in an encrypted cookie, the access token in
+`sessionStorage['token']` and filled in again on reload without a trip to Keycloak, and nothing
+about sign-in in `localStorage`. Where they differ, or guess, it's listed here.
+
+| Different here | At work |
+| --- | --- |
+| Cookie names `_oauth2_proxy_catalog` and `_oauth2_proxy_portal`, because both apps share `localhost` | `_oauth2_proxy` |
+| One session cookie per app | Two, `_oauth2_proxy_0` and `_oauth2_proxy_1`: a test that deletes the session cookie by name needs both |
+| The apps use plain HTTP, so their cookie isn't `Secure` | Not checked |
+| `localStorage` is empty, apart from an admin's column choices in Super Portal | UI preferences (theme, animations) |
+
+| Guessed here, not checked at work | If work differs |
+| --- | --- |
+| Keycloak's confirmation page ("You will be logged in as …") is turned off; Keycloak shows it by default | `openAs()` needs a step that clicks Continue |
+| oauth2-proxy sends the browser straight to Keycloak, with no "Sign in with" page | `openAs()` needs a step that clicks through it |
+| Only Keycloak's address asks for the certificate | The other address goes in `clientCertificates()` in `charlie-playwright/shared/accounts.ts` |
+| A certificate's common name is the username | `ACCOUNTS` holds work's usernames and names; nothing else changes |
+| oauth2-proxy renews the session after 4 minutes and its cookie lasts 8 hours (its defaults are no renewal and 7 days); Keycloak keeps its defaults: 5-minute access tokens, sessions that end after 30 idle minutes or 10 hours, refresh tokens that can be used more than once | How long a saved or shared session lasts |
+| API calls go to the app's own address with `Authorization: Bearer`, but the back end uses the token the proxy forwards, so a stale or wrong Bearer token has no effect | A page left open past its token's lifetime, or a test that calls the API with an old token, gets 401s |
+| After a 401 a page signs in again by itself; this was made up for these apps | A session problem these apps hide fails the test at work |
+| Signing out ends the Keycloak session behind the scenes and lands on "You're signed out" | A sign-out scenario's steps and checks |
 
 '''
 Creating Gherkin from Manual Test Plan

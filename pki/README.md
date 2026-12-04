@@ -27,11 +27,12 @@ Windows then has to be imported again.
 
 ## How Keycloak uses them
 
-- Keycloak serves HTTPS at https://localhost:8443 and asks every browser for a client certificate
-  signed by the test CA.
-- The realm's browser flow, "browser certificate", signs the user in from the certificate: the CN is
-  matched to a username or email. There's no confirmation screen and no password form. A browser
-  without a certificate gets Keycloak's error page.
+- Keycloak serves HTTPS at https://localhost:8443 and asks every browser for a client certificate.
+- The realm's browser flow, "browser certificate", signs the user in from the certificate if the test
+  CA signed it (`x509-cert-auth.casubjectdn` in `keycloak-realm.json`): the CN is matched to a
+  username or email. There's no password form, and Keycloak's confirmation screen ("You will be
+  logged in as …"), which it shows by default, is turned off. A browser without a certificate gets
+  Keycloak's error page; Chrome or Edge with certificates in Windows asks which one to use.
 - The admin console (`master` realm) still uses its admin password.
 - The app back ends still reach Keycloak over HTTP at `http://keycloak:8080` inside the Docker
   network. That port isn't published to this machine.
