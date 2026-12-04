@@ -1,5 +1,7 @@
 import { createContext, useContext } from 'react';
 
+import { fetchMe, forgetAccessToken } from './api';
+
 export interface CurrentUser {
   username: string;
   name: string;
@@ -10,8 +12,6 @@ export interface CurrentUser {
 
 export interface Auth {
   user: CurrentUser;
-  /** The current access token for API calls. Mirrors sessionStorage['token'] and refreshes from /api/me if cleared. */
-  getToken(): Promise<string>;
   signOut(): void;
   /** Keycloak's own account page. */
   accountUrl: string;
@@ -23,39 +23,14 @@ interface AppConfig {
   clientId: string;
 }
 
-interface MeResponse {
-  username: string;
-  name: string;
-  email: string;
-  roles: string[];
-  is_admin: boolean;
-  token: string;
-}
-
-const TOKEN_STORAGE_KEY = 'token';
-
-async function fetchMe(): Promise<MeResponse> {
-  const response = await fetch('/api/me', { headers: { Accept: 'application/json' } });
-  if (response.status === 401) {
-    sessionStorage.removeItem(TOKEN_STORAGE_KEY);
-    // A full reload lets oauth2-proxy redirect the browser to Keycloak to establish a new session.
-    window.location.reload();
-    return new Promise<never>(() => {});
-  }
-  if (!response.ok) throw new Error(`Couldn't load the signed-in user (error ${response.status}).`);
-  return (await response.json()) as MeResponse;
-}
-
 /**
- * Loads the signed-in user and access token from behind oauth2-proxy, storing the token in
- * sessionStorage. oauth2-proxy has already authenticated the browser before serving this page.
+ * Loads the signed-in user, and their access token into sessionStorage['token'] for API calls.
+ * oauth2-proxy has already signed the browser in before serving this page.
  */
 export async function startAuth(): Promise<Auth> {
   const [configResponse, me] = await Promise.all([fetch('/config.json'), fetchMe()]);
   if (!configResponse.ok) throw new Error(`Couldn't load the app settings (error ${configResponse.status}).`);
   const config = (await configResponse.json()) as AppConfig;
-
-  sessionStorage.setItem(TOKEN_STORAGE_KEY, me.token);
 
   const accountUrl =
     `${config.keycloakUrl}/realms/${encodeURIComponent(config.realm)}/account` +
@@ -69,15 +44,8 @@ export async function startAuth(): Promise<Auth> {
       roles: me.roles,
       isAdmin: me.is_admin,
     },
-    async getToken() {
-      const stored = sessionStorage.getItem(TOKEN_STORAGE_KEY);
-      if (stored) return stored;
-      const refreshed = await fetchMe();
-      sessionStorage.setItem(TOKEN_STORAGE_KEY, refreshed.token);
-      return refreshed.token;
-    },
     signOut() {
-      sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+      forgetAccessToken();
       window.location.assign('/oauth2/sign_out?rd=%2Fsigned-out');
     },
     accountUrl,

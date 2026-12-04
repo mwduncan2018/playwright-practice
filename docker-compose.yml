@@ -86,7 +86,7 @@ services:
       start_period: 10s
 
   super-catalog-proxy:
-    # Reverse proxy in front of Super Catalog (BFF pattern): handles OIDC + PKI sign-in with
+    # Reverse proxy in front of Super Catalog: handles OIDC + PKI sign-in with
     # Keycloak, stores encrypted session cookies (_oauth2_proxy_catalog_0/_1), and forwards the
     # verified Keycloak access token to FastAPI via X-Forwarded-Access-Token.
     # Uses an app-specific cookie name because localhost:3001 and localhost:3002 share a hostname.

@@ -31,8 +31,9 @@ For each user a scenario uses, `openAs()` in `shared/fixtures.ts`:
 2. Opens a page and builds the app's page objects on it.
 3. Goes to `/`. `oauth2-proxy` sends the browser to Keycloak, which reads the certificate and sends it
    back signed in.
-4. Waits up to 15 seconds for the user menu or Keycloak's error message, and fails with a message
-   naming the account and certificate if neither shows, Keycloak refuses, or the app isn't running.
+4. Waits up to 15 seconds for the user menu or an error page: Keycloak's, the app's "couldn't sign
+   you in" page, or `oauth2-proxy`'s. If sign-in fails, the message names the account and says what
+   went wrong: what the error page says, or that neither the app nor Keycloak answered.
 5. Checks that the user menu shows the account's name.
 6. Hands the user to the steps, then closes the context after the scenario.
 
@@ -66,9 +67,13 @@ The accounts are in `ACCOUNTS` in `shared/accounts.ts`. Each one's `.pfx` is in
 - **A test that changes the user's own data uses its own account.** It uses `standardSideUser`, is
   tagged `@side-account`, and runs in the `side-accounts` project, one test at a time. Super Portal
   keeps settings by username, so two tests changing `standard1`'s settings at once would collide.
-- **`workers: 1` only holds within one run.** When you shard, or two pipelines test the same
-  environment at once, run the `side-accounts` project as a job of its own, or give each worker an
-  account of its own from a pool.
+- **`workers: 1` only holds within one run.** When you shard, run the `side-accounts` project as a
+  job of its own. Give every job that runs it against the same environment the same GitLab
+  `resource_group`, with a plain name such as `side-accounts-staging`, so those jobs take turns
+  across pipelines and across a browser matrix. GitLab keeps resource groups per project, so a
+  pipeline in another project that tests the same environment needs its own arrangement, such as
+  triggering this project's pipeline. The other way is an account of its own for each worker, from a
+  pool.
 
 The whole suite passes with 8 workers running fully in parallel.
 
@@ -109,7 +114,10 @@ Keep the features, steps and user fixtures as they are. Change only `shared/fixt
 - Certificates and passphrases stay out of the repo: `TEST_CERTIFICATE_FOLDER` and
   `TEST_CERTIFICATE_PASSPHRASE` come from `.env` locally, and from masked variables and files in a
   pipeline. The passphrase is only passed to the browser context, never typed into a page.
-- A trace records each signed-in user's session cookie and access token in its network requests.
+- A trace records each signed-in user's access token in its network requests, and their sign-in
+  cookies: the app's `oauth2-proxy` cookie, and Keycloak's own, which signs in as that user to every
+  app in the realm without the certificate. Closing the browser doesn't sign out, so the cookies keep
+  working until the sessions time out (30 minutes after their last use, with Keycloak's defaults).
   Keep traces and HTML reports out of public places, and give pipeline artifacts a short expiry.
 
 ## Adding a user

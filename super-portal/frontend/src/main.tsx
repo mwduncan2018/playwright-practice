@@ -22,7 +22,7 @@ if (window.location.pathname === '/signed-out') {
     </StrictMode>,
   );
 } else {
-  // Sign in first: startAuth sends the browser to Keycloak and only resolves once signed in.
+  // oauth2-proxy signed the browser in before serving this page: startAuth loads who the user is.
   startAuth().then(
     (auth) =>
       root.render(
@@ -44,7 +44,7 @@ if (window.location.pathname === '/signed-out') {
               Super Portal couldn't sign you in
             </Alert.Heading>
             <p className="mb-0" data-testid="startup-error-text">
-              {error instanceof Error ? error.message : 'Keycloak did not respond.'} Reload the page to try again.
+              {error instanceof Error ? error.message : "Signing in didn't work."} Reload the page to try again.
             </p>
           </Alert>
         </Container>,

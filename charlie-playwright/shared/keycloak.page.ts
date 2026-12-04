@@ -7,6 +7,6 @@ export class KeycloakPage extends BasePage {
 
   constructor(page: Page) {
     super(page);
-    this.errorMessageText = page.locator('#kc-error-message .instruction');
+    this.errorMessageText = page.locator('#kc-error-message .instruction:not(#traceId)');
   }
 }

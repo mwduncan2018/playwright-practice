@@ -106,9 +106,12 @@ A variable set in the shell overrides `.env`. A pipeline has no `.env`, so it mu
 - Keep other environments' certificates and passphrases out of the repo: in `.env` and a folder of
   your own locally, or in masked pipeline variables and files.
 - No test types a secret: the passphrase is only passed to the browser context, never typed into a
-  page. A trace still records each signed-in user's session cookie and access token in its network
-  requests, so keep traces and HTML reports out of public places and give pipeline artifacts a short
-  expiry.
+  page. A trace still records each signed-in user's access token, in `/api/me`'s response and each
+  API call's `Authorization` header, and their sign-in cookies: the app's `oauth2-proxy` cookie, and
+  Keycloak's own, which signs in as that user to every app in the realm without the certificate.
+  Closing the browser doesn't sign out, so the cookies keep working until the sessions time out (30
+  minutes after their last use, with Keycloak's defaults). Keep traces and HTML reports out of public
+  places and give pipeline artifacts a short expiry.
 - `CI` isn't set by you: most pipelines set it automatically. When it's set, a run that contains
   `test.only` fails.
 
@@ -302,9 +305,10 @@ Each user signs in on demand with their client certificate in a fresh browser co
 and nothing is saved between tests: there's no setup project and no saved session. Nothing is typed:
 `oauth2-proxy`, in front of the app, sends the browser to Keycloak, which reads the certificate and
 sends it straight back. Before the first step runs, the fixture waits for the user menu to show the
-expected account's name, and reports Keycloak's error, a certificate problem or an app that isn't
-running clearly if sign-in fails. See [multi-user-pki-auth.md](multi-user-pki-auth.md) for why the
-tests sign in this way, how it runs in parallel, and when to change it.
+expected account's name. If sign-in fails, it says why: what Keycloak's, the app's or
+`oauth2-proxy`'s error page says, or that the app or Keycloak isn't answering. See
+[multi-user-pki-auth.md](multi-user-pki-auth.md) for why the tests sign in this way, how it runs in
+parallel, and when to change it.
 
 Each app's step files import `When`, `Then` and `expect` from the app's `fixtures.ts`. A step asks for
 the users it needs by name, the same way it asks for any fixture:
@@ -334,5 +338,8 @@ for the user, such as settings or preferences. They create records with unique n
 those. Each test has its own independent Keycloak session, so signing out in one test doesn't affect
 any other test. A test that has to change the user's own data uses `standardSideUser` and is tagged
 `@side-account`, which runs it in the `side-accounts` project, one test at a time. That only holds
-within one run: when you shard, run the `side-accounts` project as a job of its own. A test that uses
+within one run: when you shard, run the `side-accounts` project as a job of its own, and give every
+job that runs it against the same environment the same GitLab `resource_group` (a plain name, such
+as `side-accounts-staging`), so pipelines and browser matrices take turns. See
+[multi-user-pki-auth.md](multi-user-pki-auth.md) for pipelines in other projects. A test that uses
 `standardSideUser` without the tag fails straight away, before it opens a browser.

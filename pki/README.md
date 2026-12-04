@@ -62,7 +62,8 @@ The passphrase is `CERTIFICATE_PASSPHRASE` if it's set, otherwise `super-apps-te
 Then open http://localhost:3001. The first visit to https://localhost:8443 shows a certificate
 warning, because Windows doesn't trust the test CA: select Advanced, then Continue. The browser then
 offers a certificate picker: choose the user to sign in as. It remembers the choice until every
-browser window is closed, so to switch users, close the browser or use an InPrivate window. Don't add
+browser window is closed, and the app stays signed in even after that. So to switch users, sign out
+from the user menu first, then close the browser or use an InPrivate window. Don't add
 the test CA to Windows' trusted roots to get rid of the warning: anyone with `ca.key` could then make
 certificates your browser trusts for any site.
 

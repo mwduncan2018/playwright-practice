@@ -55,14 +55,18 @@ and the API refuses admin changes with a 403.
 
 ## How it's built
 
-- `frontend/`: React 19, React Bootstrap 2, React Router and keycloak-js, built with Vite.
+- `frontend/`: React 19, React Bootstrap 2 and React Router, built with Vite. `oauth2-proxy`, in
+  front of the app, signs the browser in. The app keeps the access token from `/api/me` in
+  `sessionStorage['token']` and sends it as a Bearer token on its API calls; product images use only
+  the proxy's cookie.
 - The look: Bootstrap's dark mode in a dark brown theme with a copper accent, set in
   `frontend/src/theme.css`. Its text colors have at least 4.5:1 contrast with their backgrounds,
   and buttons and field borders at least 3:1 (WCAG AA).
-- `backend/`: FastAPI, SQLModel on SQLite, and PyJWT, which checks the Keycloak token on every
-  API call.
+- `backend/`: FastAPI, SQLModel on SQLite, and PyJWT, which checks the Keycloak token on every API
+  call: the one `oauth2-proxy` forwards, or else the page's Bearer token.
 - One container serves both: the API under `/api`, and the React app for every other path. The
   API's interactive documentation is at http://localhost:3001/docs.
+- It only runs in Docker, behind `oauth2-proxy`: there's no separate development server.
 
 The container reads its settings from environment variables, so the same image works in any
 environment:

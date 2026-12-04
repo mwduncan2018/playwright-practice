@@ -155,9 +155,11 @@ Where they come from in the code:
 ## How it's built
 
 The same way as [Super Catalog](../super-catalog/README.md): `frontend/` is React 19, React
-Bootstrap 2, React Router and keycloak-js, built with Vite; `backend/` is FastAPI with SQLModel on
-SQLite, and PyJWT checks the Keycloak token on every API call. One container serves both on port
-3002, and the API's interactive documentation is at http://localhost:3002/docs. Its look is
+Bootstrap 2 and React Router, built with Vite, and keeps the access token in
+`sessionStorage['token']`; `backend/` is FastAPI with SQLModel on SQLite, and PyJWT checks the
+Keycloak token on every API call. One container serves both on port 3002, behind `oauth2-proxy`, and
+it only runs in Docker. The
+API's interactive documentation is at http://localhost:3002/docs. Its look is
 Bootstrap's dark mode in a dark blue theme, set in `frontend/src/theme.css` the same way as Super
 Catalog's brown one.
 

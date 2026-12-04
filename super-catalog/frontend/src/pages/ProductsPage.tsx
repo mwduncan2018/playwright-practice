@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Badge, Button, Card, Col, Form, Row, Table } from 'react-bootstrap';
 import { Link, useSearchParams } from 'react-router';
 
-import { useLoad } from '../api';
+import { fetchApi, useLoad } from '../api';
 import { useAuth } from '../auth';
 import { ErrorMessage, Loading, StatusBadge } from '../components/Feedback';
 import { LinkButton } from '../components/LinkButton';
@@ -64,9 +64,7 @@ export default function ProductsPage() {
   async function exportCsv() {
     setExporting(true);
     try {
-      const response = await fetch(`/api/products/export.csv?${query}`, {
-        headers: { Authorization: `Bearer ${await auth.getToken()}` },
-      });
+      const response = await fetchApi(`/api/products/export.csv?${query}`);
       if (!response.ok) throw new Error(`Export failed with ${response.status}`);
       const disposition = response.headers.get('Content-Disposition') ?? '';
       const filename = /filename="([^"]+)"/.exec(disposition)?.[1] ?? 'products.csv';

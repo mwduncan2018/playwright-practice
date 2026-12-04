@@ -2,7 +2,9 @@ import { type Browser, type BrowserContext, type Locator, type Page, expect } fr
 import { test as base } from 'playwright-bdd';
 
 import { type Account, account, type AccountName, certificateFile, clientCertificates } from './accounts';
+import { AppSignInErrorPage } from './app-sign-in-error.page';
 import { KeycloakPage } from './keycloak.page';
+import { OAuth2ProxyPage } from './oauth2-proxy.page';
 
 interface UserBasics {
   page: Page;
@@ -24,6 +26,32 @@ export interface Users<AppPages> {
   signedOutUser: SignedOutUser<AppPages>;
 }
 
+async function signInRefusal(
+  keycloakPage: KeycloakPage,
+  appSignInErrorPage: AppSignInErrorPage,
+  oauth2ProxyPage: OAuth2ProxyPage,
+  certificatePath: string,
+): Promise<string | undefined> {
+  if (await keycloakPage.errorMessageText.isVisible()) {
+    const keycloakErrorMessage = (await keycloakPage.errorMessageText.innerText().catch(() => '')).trim();
+    const keycloakRefusal = keycloakErrorMessage ? `Keycloak says "${keycloakErrorMessage}"` : 'Keycloak refused sign-in';
+    return `${keycloakRefusal}. Check the certificate ${certificatePath} and TEST_CERTIFICATE_PASSPHRASE.`;
+  }
+  if (await appSignInErrorPage.errorMessageText.isVisible()) {
+    const appErrorMessage = (await appSignInErrorPage.errorMessageText.innerText().catch(() => '')).trim();
+    return `the app says "${appErrorMessage}"`;
+  }
+  if (await oauth2ProxyPage.errorHeading.isVisible()) {
+    const proxyErrorTitle = await oauth2ProxyPage.getTabTitle();
+    const proxyErrorDetails = (await oauth2ProxyPage.errorDetailsText.textContent({ timeout: 1_000 }).catch(() => ''))
+      ?.replace(/\s+/g, ' ')
+      .trim();
+    const proxyErrorReason = proxyErrorDetails ? ` and says "${proxyErrorDetails}"` : '';
+    return `oauth2-proxy shows "${proxyErrorTitle}"${proxyErrorReason}. Check oauth2-proxy's log.`;
+  }
+  return undefined;
+}
+
 export function testWithUsers<AppPages extends AppPagesWithUserMenu>(createAppPages: (page: Page) => AppPages) {
   async function openAs<User>(
     browser: Browser,
@@ -34,6 +62,7 @@ export function testWithUsers<AppPages extends AppPagesWithUserMenu>(createAppPa
     use: (user: User) => Promise<void>,
   ): Promise<void> {
     const userAccount = account(accountName);
+    const certificatePath = certificateFile(userAccount.username);
     let browserContext: BrowserContext;
     try {
       browserContext = await browser.newContext({
@@ -43,7 +72,7 @@ export function testWithUsers<AppPages extends AppPagesWithUserMenu>(createAppPa
       const reason = error instanceof Error ? error.message : String(error);
       throw new Error(
         `Couldn't load the certificate for ${accountName} (${userAccount.username}) from ` +
-          `${certificateFile(userAccount.username)}: ${reason}. ` +
+          `${certificatePath}: ${reason}. ` +
           'Check TEST_CERTIFICATE_FOLDER and TEST_CERTIFICATE_PASSPHRASE.',
         { cause: error },
       );
@@ -51,29 +80,28 @@ export function testWithUsers<AppPages extends AppPagesWithUserMenu>(createAppPa
 
     const page = await browserContext.newPage();
     const keycloakPage = new KeycloakPage(page);
+    const appSignInErrorPage = new AppSignInErrorPage(page);
+    const oauth2ProxyPage = new OAuth2ProxyPage(page);
     const appPages = createAppPages(page);
 
     if (startSignedIn) {
-      const signedInOrRefused = appPages.navbarPage.userMenuButton.or(keycloakPage.errorMessageText);
+      const signedInOrRefused = appPages.navbarPage.userMenuButton
+        .or(keycloakPage.errorMessageText)
+        .or(appSignInErrorPage.errorMessageText)
+        .or(oauth2ProxyPage.errorHeading);
       try {
         await page.goto('/', { timeout: 15_000 });
         await signedInOrRefused.waitFor({ state: 'visible', timeout: 15_000 });
       } catch (error) {
         throw new Error(
           `Couldn't sign in to ${baseURL} as ${userAccount.username}: is the app and Keycloak running? ` +
-            `Check the certificate ${certificateFile(userAccount.username)} and TEST_CERTIFICATE_PASSPHRASE.`,
+            `Check the certificate ${certificatePath} and TEST_CERTIFICATE_PASSPHRASE.`,
           { cause: error },
         );
       }
 
-      if (await keycloakPage.errorMessageText.isVisible()) {
-        const keycloakErrorMessage = (await keycloakPage.errorMessageText.innerText().catch(() => '')).trim();
-        throw new Error(
-          `Couldn't sign in to ${baseURL} as ${userAccount.username}` +
-            (keycloakErrorMessage ? `: Keycloak says "${keycloakErrorMessage}"` : ': Keycloak refused sign-in') +
-            `. Check the certificate ${certificateFile(userAccount.username)} and TEST_CERTIFICATE_PASSPHRASE.`,
-        );
-      }
+      const refusal = await signInRefusal(keycloakPage, appSignInErrorPage, oauth2ProxyPage, certificatePath);
+      if (refusal) throw new Error(`Couldn't sign in to ${baseURL} as ${userAccount.username}: ${refusal}`);
 
       await expect(
         appPages.navbarPage.userMenuButton,

@@ -29,7 +29,7 @@ Docker Desktop must be running.
 ```bash
 docker compose up -d --build --wait   # build the apps, start everything, wait until it's ready
 docker compose ps                     # what's running, and whether it's healthy
-docker compose logs super-portal      # one service's log: certificates, keycloak, super-catalog or super-portal
+docker compose logs super-portal      # one service's log: certificates, keycloak, super-catalog, super-portal, or an app's oauth2-proxy (super-catalog-proxy, super-portal-proxy)
 docker compose down                   # stop, and throw away all data and sign-ins
 ```
 
@@ -86,14 +86,20 @@ Both apps share these users. None has a password: each signs in with their own c
 | `super-catalog` | http://localhost:3001 | `super-catalog-proxy` → `super-catalog` |
 | `super-portal` | http://localhost:3002 | `super-portal-proxy` → `super-portal` |
 
-Both apps sit behind `oauth2-proxy` (the BFF / reverse-proxy pattern). Each proxy is a confidential
+Both apps sit behind `oauth2-proxy`, a reverse proxy that also hands the access token to the page
+(what OAuth's guidance for browser apps calls a token-mediating backend). Each proxy is a confidential
 OIDC client using Authorization Code + PKCE with Keycloak, stores the user's encrypted session in an
 `HttpOnly` cookie (`_oauth2_proxy_catalog` / `_oauth2_proxy_portal`, split across `_0`/`_1` when
-tokens exceed 4 KB), and forwards the verified access token to FastAPI via
+tokens exceed 4 KB; each app has its own name because both are on `localhost`, where a site with one
+app would use the default `_oauth2_proxy`), and forwards the verified access token to FastAPI via
 `X-Forwarded-Access-Token`. Each frontend fetches `/api/me` on startup and stores the token in
 `sessionStorage['token']` (repopulating it automatically on reload from the proxy cookie without
-redirecting to Keycloak). Because both apps share the same Keycloak realm, signing in to one signs
-you in to the other in the same browser.
+redirecting to Keycloak), and sends it as `Authorization: Bearer` on its other API calls. `/api/me`
+itself and product images carry only the proxy cookie; FastAPI uses the token the proxy forwards
+first. When the session can't be used any more, the next API call gets
+a 401. A page that was loading data signs in again once, through the proxy, and comes back to the
+same page; a change isn't sent again, and the page says nothing was changed. Because both apps
+share the same Keycloak realm, signing in to one signs you in to the other in the same browser.
 
 '''
 Creating Gherkin from Manual Test Plan

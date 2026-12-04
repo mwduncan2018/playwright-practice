@@ -339,8 +339,7 @@ def remove_image(product_id: int, session: SessionDep, user: AdminUser) -> Produ
 
 
 @router.get("/{product_id}/image", response_class=Response)
-def get_image(product_id: int, session: SessionDep) -> Response:
-    """Public, so an <img> tag can show it without a token."""
+def get_image(product_id: int, session: SessionDep, _user: CurrentUser) -> Response:
     image = session.get(ProductImage, product_id)
     if image is None:
         raise HTTPException(http_status.HTTP_404_NOT_FOUND, "This product has no image.")
