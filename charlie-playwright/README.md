@@ -136,8 +136,8 @@ npm run report:history
 
 Open reports this way, not from the files on disk: traces only load when the report is served.
 
-It serves on port 9432 (http://localhost:9432), so it can run at the same time as alpha-playwright's, which uses
-Playwright's usual port, 9323, and beta-playwright's, on 9234.
+It serves on port 9432 (http://localhost:9432), not Playwright's usual 9323, so it can run while
+`npx playwright show-report` serves another report.
 
 In a GitLab pipeline, where `GITLAB_CI` is `true`, none of this happens. The run writes one HTML report
 to `playwright-report` instead.
