@@ -163,13 +163,13 @@ Checks follow Playwright's advice to [use web-first assertions](https://playwrig
 
 ## Users, sign-in and certificates
 
-- **Steps ask for users by name,** as fixtures. Each user has their own browser, started from a saved session, with every page object on it, plus `page`, `account` and `keycloakPage`. A signed-in user's browser opens on the app's home page, so the navbar is there from the first step. Each user's browser has their account's client certificate. The signed-out user's has the standard account's certificate but no session, and starts empty. See Playwright's [Testing multiple roles with POM fixtures](https://playwright.dev/docs/auth#testing-multiple-roles-with-pom-fixtures).
-- **Sign in once,** in the setup project, and reuse the saved sessions, as in Playwright's [Multiple signed in roles](https://playwright.dev/docs/auth#multiple-signed-in-roles). `playwright/.auth` is git-ignored and kept out of pipeline artifacts.
-- **Shared accounts** (`standardUser`, `adminUser`) run in many tests at once. Those tests never change the user's stored data, such as settings, and never sign out.
-- **A scenario that changes the user's own data** uses `standardSideUser` and is tagged `@side-account`, which runs it on its own.
+- **Steps ask for users by name,** as fixtures. Each user has their own browser, with their account's client certificate and every page object on it, plus `page`, `account` and `keycloakPage`. A signed-in user's browser opens on the app's home page, so the navbar is there from the first step. The signed-out user's has the standard account's certificate but hasn't opened the app, and starts empty. See Playwright's [Testing multiple roles with POM fixtures](https://playwright.dev/docs/auth#testing-multiple-roles-with-pom-fixtures).
+- **Sign in for every test, and save nothing.** Each scenario signs in the users it uses, in browser contexts of its own, so every test has its own Keycloak session and no test can expire or sign out another's. No setup project and no saved `storageState`. See charlie-playwright's [multi-user-pki-auth.md](charlie-playwright/multi-user-pki-auth.md).
+- **Shared accounts** (`standardUser`, `adminUser`) run in many tests at once. Those tests never change the user's stored data, such as settings.
+- **A scenario that changes the user's own data** uses `standardSideUser` and is tagged `@side-account`, which runs it on its own. That only holds within one run: when sharding, run the `side-accounts` project as a job of its own.
 - **Sign in with client certificates, never passwords.** Keycloak is certificate-only. Each browser context gets its account's `.pfx` through Playwright's `clientCertificates` option, for Keycloak's address only (`TEST_KEYCLOAK_URL`). Nothing is typed on Keycloak's pages.
 - **Certificates and passphrases stay out of the repo:** the folder is `TEST_CERTIFICATE_FOLDER` and the passphrase `TEST_CERTIFICATE_PASSPHRASE` (`.env` locally, masked variables and files in a pipeline). The local Docker environment's own test certificates are made by `docker compose up` in the git-ignored `pki/certs`.
-- **Failures:** screenshots, traces and Playwright's text copy of the page are all kept, because no test types a secret.
+- **Failures:** screenshots, traces and Playwright's text copy of the page are all kept. No test types a secret, but a trace records each signed-in user's session cookie and access token, so keep traces and reports out of public places and give pipeline artifacts a short expiry.
 
 ## Test data and parallel runs
 

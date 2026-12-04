@@ -75,8 +75,6 @@ services:
       KEYCLOAK_INTERNAL_URL: http://keycloak:8080
       KEYCLOAK_REALM: super-apps
       KEYCLOAK_CLIENT_ID: super-catalog
-    ports:
-      - "127.0.0.1:3001:3001"
     depends_on:
       keycloak:
         condition: service_healthy
@@ -87,6 +85,59 @@ services:
       retries: 20
       start_period: 10s
 
+  super-catalog-proxy:
+    # Reverse proxy in front of Super Catalog (BFF pattern): handles OIDC + PKI sign-in with
+    # Keycloak, stores encrypted session cookies (_oauth2_proxy_catalog_0/_1), and forwards the
+    # verified Keycloak access token to FastAPI via X-Forwarded-Access-Token.
+    # Uses an app-specific cookie name because localhost:3001 and localhost:3002 share a hostname.
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.8.1-alpine
+    command:
+      - --provider=keycloak-oidc
+      - --http-address=0.0.0.0:3001
+      - --upstream=http://super-catalog:3001
+      - --client-id=super-catalog
+      - --client-secret=super-catalog-local-secret
+      - --cookie-secret=super-catalog-local-cookie-key01
+      - --cookie-name=_oauth2_proxy_catalog
+      - --cookie-secure=false
+      - --cookie-samesite=lax
+      - --cookie-refresh=4m
+      - --cookie-expire=8h
+      - --email-domain=*
+      - --scope=openid email profile
+      - --code-challenge-method=S256
+      - --skip-provider-button=true
+      - --redirect-url=http://localhost:3001/oauth2/callback
+      - --oidc-issuer-url=https://localhost:8443/realms/super-apps
+      - --skip-oidc-discovery=true
+      - --login-url=https://localhost:8443/realms/super-apps/protocol/openid-connect/auth
+      - --redeem-url=http://keycloak:8080/realms/super-apps/protocol/openid-connect/token
+      - --oidc-jwks-url=http://keycloak:8080/realms/super-apps/protocol/openid-connect/certs
+      - --oidc-extra-audience=account
+      - --skip-claims-from-profile-url=true
+      - --pass-access-token=true
+      - --backend-logout-url=http://keycloak:8080/realms/super-apps/protocol/openid-connect/logout?id_token_hint={id_token}
+      - --skip-auth-route=^/signed-out$
+      - --skip-auth-route=^/assets/
+      - --skip-auth-route=^/favicon\.ico$
+      - --skip-auth-route=^/api/health$
+      - --skip-auth-route=^/config\.json$
+      - --api-route=^/api/
+      - --silence-ping-logging=true
+    ports:
+      - "127.0.0.1:3001:3001"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      super-catalog:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3001/ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s
+
   super-portal:
     build: ./super-portal
     image: super-portal:local
@@ -95,8 +146,6 @@ services:
       KEYCLOAK_INTERNAL_URL: http://keycloak:8080
       KEYCLOAK_REALM: super-apps
       KEYCLOAK_CLIENT_ID: super-portal
-    ports:
-      - "127.0.0.1:3002:3002"
     depends_on:
       keycloak:
         condition: service_healthy
@@ -106,3 +155,52 @@ services:
       timeout: 5s
       retries: 20
       start_period: 10s
+
+  super-portal-proxy:
+    image: quay.io/oauth2-proxy/oauth2-proxy:v7.8.1-alpine
+    command:
+      - --provider=keycloak-oidc
+      - --http-address=0.0.0.0:3002
+      - --upstream=http://super-portal:3002
+      - --client-id=super-portal
+      - --client-secret=super-portal-local-secret
+      - --cookie-secret=super-portal--local-cookie-key01
+      - --cookie-name=_oauth2_proxy_portal
+      - --cookie-secure=false
+      - --cookie-samesite=lax
+      - --cookie-refresh=4m
+      - --cookie-expire=8h
+      - --email-domain=*
+      - --scope=openid email profile
+      - --code-challenge-method=S256
+      - --skip-provider-button=true
+      - --redirect-url=http://localhost:3002/oauth2/callback
+      - --oidc-issuer-url=https://localhost:8443/realms/super-apps
+      - --skip-oidc-discovery=true
+      - --login-url=https://localhost:8443/realms/super-apps/protocol/openid-connect/auth
+      - --redeem-url=http://keycloak:8080/realms/super-apps/protocol/openid-connect/token
+      - --oidc-jwks-url=http://keycloak:8080/realms/super-apps/protocol/openid-connect/certs
+      - --oidc-extra-audience=account
+      - --skip-claims-from-profile-url=true
+      - --pass-access-token=true
+      - --backend-logout-url=http://keycloak:8080/realms/super-apps/protocol/openid-connect/logout?id_token_hint={id_token}
+      - --skip-auth-route=^/signed-out$
+      - --skip-auth-route=^/assets/
+      - --skip-auth-route=^/favicon\.ico$
+      - --skip-auth-route=^/api/health$
+      - --skip-auth-route=^/config\.json$
+      - --api-route=^/api/
+      - --silence-ping-logging=true
+    ports:
+      - "127.0.0.1:3002:3002"
+    depends_on:
+      keycloak:
+        condition: service_healthy
+      super-portal:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3002/ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 5s

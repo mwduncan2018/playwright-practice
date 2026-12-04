@@ -1,124 +1,122 @@
-# Multi-User PKI Authentication in `charlie-playwright`
+# Multiple users with PKI Keycloak
 
-This document explains how `charlie-playwright` handles multiple authenticated users against PKI-backed Keycloak, why it uses **on-demand per-actor browser contexts** instead of pre-run `storageState` session capture, how alternative approaches compare, and when to revisit those trade-offs in a workplace environment.
+How `charlie-playwright` signs in several users at once when the apps sit behind `oauth2-proxy` and a
+certificate-only Keycloak, why it works this way, and when to change it.
 
----
+## The design
 
-## Why PKI Changes the Session-Capture Trade-Off
+Every user in a scenario is a fixture built fresh for that scenario: a browser context of its own,
+with its own client certificate and its own sign-in. Nothing is saved between tests, and there's no
+setup project.
 
-With username/password authentication, a pre-run Playwright `setup` project that logs in once and saves `storageState` avoids rendering a login form and typing credentials on every test. Under this repo's PKI + SPA architecture, the mechanics are different:
+Two well-known patterns describe it:
 
-1. **Both apps keep OIDC tokens in JavaScript memory only.**
-   `super-catalog/frontend/src/auth.tsx` and `super-portal/frontend/src/auth.tsx` initialize `keycloak-js` with `onLoad: 'login-required'` and PKCE (`S256`). Tokens are never written to `localStorage` or app cookies.
-2. **`storageState` only captures Keycloak's SSO cookie—not the app session.**
-   Because a fresh browser context starts with no in-memory token, `page.goto('/')` still redirects to Keycloak for an authorization code and exchanges it for a token on every test, whether `storageState` is loaded or not.
-3. **PKI sign-in here is headless and zero-interaction.**
-   In `keycloak-realm.json`, the `browser certificate` flow runs `auth-cookie` (priority 10) and `auth-x509-client-username-form` (priority 20) with `confirmation-page-disallowed: true` and no password form. When Playwright attaches a user's `.pfx` via `clientCertificates`, Keycloak maps the certificate's Common Name (CN) to the user during the TLS handshake and redirects straight back to the app in the same single round-trip.
+- **Actor** (from the Screenplay pattern): each user is one object, such as `standardUser` or
+  `adminUser`, holding its own browser context, page, page objects and account. Steps ask for the
+  users they need by name. Only this idea comes from Screenplay; the tests keep their page objects.
+- **Fresh Fixture** (from Gerard Meszaros's _xUnit Test Patterns_): each test builds its own fixture
+  instead of sharing one. Here the fixture is a signed-in user. Playwright's fixtures inject it into
+  the steps and close it when the scenario ends.
 
-### Local Benchmark (Fresh PFX vs. Saved `storageState` + PFX)
+## How it works
 
-Across eight paired comparisons per app in headless Chrome (alternating order, timed from `browser.newContext()` until **Standard One** appeared in the user menu, **excluding** upfront setup time):
+The stack: each app sits behind `oauth2-proxy` (cookie sessions). Keycloak's browser flow is
+certificate-only: it reads the client certificate, takes the username from its Common Name and sends
+the browser straight back, with no form and no confirmation page.
 
-| App           | Fresh context with PFX | Saved `storageState` + matching PFX | Difference |
-| ------------- | ---------------------: | ----------------------------------: | ---------: |
-| Super Catalog |                 285 ms |                              277 ms |       8 ms |
-| Super Portal  |                 228 ms |                              227 ms |       1 ms |
+For each user a scenario uses, `openAs()` in `shared/fixtures.ts`:
 
-- Every measured run made one Keycloak authorization request and one token request.
-- Checking session IDs confirmed that saved-state runs reused the seeded Keycloak session while fresh runs created an independent session per context.
-- Saving **1–8 ms per context** does not justify authenticating all accounts up front before even a single-user scenario can run, nor maintaining cookie files and shared-session constraints.
+1. Opens a new browser context with the account's `.pfx`, through Playwright's `clientCertificates`
+   option, for Keycloak's address only (`TEST_KEYCLOAK_URL`).
+2. Opens a page and builds the app's page objects on it.
+3. Goes to `/`. `oauth2-proxy` sends the browser to Keycloak, which reads the certificate and sends it
+   back signed in.
+4. Waits up to 15 seconds for the user menu or Keycloak's error message, and fails with a message
+   naming the account and certificate if neither shows, Keycloak refuses, or the app isn't running.
+5. Checks that the user menu shows the account's name.
+6. Hands the user to the steps, then closes the context after the scenario.
 
----
+`signedOutUser` gets the standard account's certificate but doesn't open the app, so a sign-in
+scenario controls the first visit.
 
-## How `charlie-playwright` Implements Multi-User PKI
+When bddgen writes a scenario's test, it lists every fixture the scenario's steps use. So each
+scenario signs in only the users its steps ask for, and all of them before its first step.
 
-All authentication mechanics live behind the shared fixtures so Gherkin `.feature` files express only business roles (`standard user`, `admin user`, `standard side user`, `signed-out user`) and never mention certificates, cookies, or Keycloak.
+## Users and accounts
 
-### 1. Account & Certificate Configuration (`shared/accounts.ts`)
+The accounts are in `ACCOUNTS` in `shared/accounts.ts`. Each one's `.pfx` is in
+`TEST_CERTIFICATE_FOLDER`, named after its username.
 
-Each logical account maps to a role, username, display name, and `.pfx` file in `TEST_CERTIFICATE_FOLDER`:
+| Fixture            | Account key     | Username    | Use it for                                                       |
+| ------------------ | --------------- | ----------- | ---------------------------------------------------------------- |
+| `standardUser`     | `standard`      | `standard1` | Most tests: shared by many tests at the same time                |
+| `adminUser`        | `admin`         | `admin1`    | Admin tests: also shared                                         |
+| `standardSideUser` | `standard-side` | `standard2` | A test that changes the user's own data. Tag it `@side-account`  |
+| `signedOutUser`    | `standard`      | `standard1` | A test that signs in itself: certificate, blank page             |
 
-| Fixture            | Account key     | Username    | Display name | Role       | Purpose                                                       |
-| ------------------ | --------------- | ----------- | ------------ | ---------- | ------------------------------------------------------------- |
-| `standardUser`     | `standard`      | `standard1` | Standard One | `standard` | Shared parallel standard-user scenarios                       |
-| `adminUser`        | `admin`         | `admin1`    | Admin One    | `admin`    | Shared parallel admin scenarios                               |
-| `standardSideUser` | `standard-side` | `standard2` | Standard Two | `standard` | Scenarios that mutate user-level data (tagged `@side-account`) |
-| `signedOutUser`    | `standard`      | `standard1` | Standard One | `standard` | Sign-in / sign-out tests (certificate attached, blank page)   |
+## Parallel runs
 
-`clientCertificates(accountName)` scopes each `.pfx` strictly to `new URL(TEST_KEYCLOAK_URL).origin`, so the browser never presents the certificate to any other origin. The passphrase comes from `TEST_CERTIFICATE_PASSPHRASE` and is passed only to Playwright's context options—never typed into a page or captured in traces.
+- **Browsers don't share anything.** Each user has a browser context of its own, so cookies and
+  storage never mix between users or tests.
+- **Sessions don't share anything.** Each browser signs in to its own Keycloak session. Two browsers
+  signed in as the same account don't affect each other, even if one signs out.
+- **Shared accounts are never changed by a test.** Tests on `standard1` and `admin1` run at the same
+  time, so they create records with unique values and check only those. They never change what's
+  stored for the user, such as settings. (Meszaros calls this an Immutable Shared Fixture.)
+- **A test that changes the user's own data uses its own account.** It uses `standardSideUser`, is
+  tagged `@side-account`, and runs in the `side-accounts` project, one test at a time. Super Portal
+  keeps settings by username, so two tests changing `standard1`'s settings at once would collide.
+- **`workers: 1` only holds within one run.** When you shard, or two pipelines test the same
+  environment at once, run the `side-accounts` project as a job of its own, or give each worker an
+  account of its own from a pool.
 
-### 2. Lazy Per-Actor Browser Contexts (`shared/fixtures.ts`)
+The whole suite passes with 8 workers running fully in parallel.
 
-`testWithUsers(createAppPages)` exposes one fixture per actor. For each actor a scenario's steps request, `openAs()`:
+## Why not saved sessions
 
-1. Opens a fresh `BrowserContext` with that actor's `clientCertificates`.
-2. Keeps that context alive across all steps in the scenario for that actor.
-3. Closes the context when the scenario finishes.
+Signing in once in a setup project and saving `storageState` for every test, or capturing sessions
+with a script before the run, is the Shared Fixture pattern (Meszaros calls the second a Prebuilt
+Fixture). It's meant for when building a fresh fixture is too slow. That made sense with passwords;
+with a certificate there's nothing to type. Sharing sessions also brings problems that these checks
+on this stack showed:
 
-Why this works cleanly with `playwright-bdd`:
+- **Saved sessions go stale.** A saved session stopped working 30 minutes after it was saved, even
+  while tests kept using it. Browsers renew their own copy, but the file keeps the original, and
+  Keycloak's default session settings accept that for 30 minutes.
+- **One sign-out breaks the others.** Signing out ends the Keycloak session for every test sharing
+  the saved session, and they lose it within about 5 minutes.
+- **Failures are hard to read.** A browser opened from a stale session without a certificate stopped
+  at Keycloak's page on Windows instead of failing with a clear message.
+- **More to keep in step.** A setup project runs again for every filtered run and every shard, and
+  VS Code and UI mode run it only when it's ticked.
 
-- **Multi-user workflows stay isolated:** In scenarios like Super Portal's approvals (`@SP-006`, `@SP-007`), `standardUser` and `adminUser` run simultaneously in separate browser contexts with distinct certificates and independent Keycloak sessions, sharing only test data through `scenarioContext`.
-- **Single-scenario runs stay fast:** Running `npm test -- --grep @SC-002` opens and authenticates only `standard1`—never unused accounts.
-- **Full session isolation:** Signing out in one test cannot invalidate another parallel test's Keycloak session.
-- **Clean traces and failure screenshots:** Every actor's context is created via Playwright's `browser.newContext()`, so failure screenshots and traces automatically capture each open actor's page.
+## When to change it
 
-### 3. Readiness Verification & Failure Diagnostics (`shared/fixtures.ts`)
+Keep the features, steps and user fixtures as they are. Change only `shared/fixtures.ts` and
+`playwright.config.ts` if one of these turns up at work:
 
-Because there is no upfront `setup` project, `openAs()` handles sign-in diagnostics directly before Step 1 executes:
+- **Test accounts have no `.pfx` files** (certificates on smart cards only): nothing can sign in
+  unattended. Ask for certificate files for the test accounts.
+- **Keycloak limits sessions per user,** or signing in is slow or unreliable there: sign each user in
+  once per worker (a worker-scoped fixture) and reuse that session, with the certificate still
+  attached so an expired session signs in again by itself.
+- **Many tests change a user's own data:** move from the single side account to an account pool, one
+  account per worker. A pool keyed on the worker's index is only safe within one run; across shards
+  or pipelines it needs the shard number too, or an account lease.
 
-- **Certificate load errors:** `browser.newContext()` is wrapped in `try/catch` so a missing `.pfx` file or wrong passphrase fails immediately with a message naming the account, username, `.pfx` path, `TEST_CERTIFICATE_FOLDER`, and `TEST_CERTIFICATE_PASSPHRASE`.
-- **Keycloak refusal vs. authenticated UI:** For signed-in fixtures, after `page.goto('/')`, the fixture waits on a single combined locator:
+## Certificates, traces and reports
 
-  ```ts
-  const signedInOrRefused = appPages.navbarPage.userMenuButton.or(keycloakPage.errorMessageText);
-  await signedInOrRefused.waitFor({ state: 'visible', timeout: 15_000 });
-  ```
+- Certificates and passphrases stay out of the repo: `TEST_CERTIFICATE_FOLDER` and
+  `TEST_CERTIFICATE_PASSPHRASE` come from `.env` locally, and from masked variables and files in a
+  pipeline. The passphrase is only passed to the browser context, never typed into a page.
+- A trace records each signed-in user's session cookie and access token in its network requests.
+  Keep traces and HTML reports out of public places, and give pipeline artifacts a short expiry.
 
-  Using `.or()` avoids leaving a dangling background `waitFor` in Playwright traces (unlike `Promise.race`). If `keycloakPage.errorMessageText` appears, the fixture reads Keycloak's error text and throws an actionable failure.
-- **Identity verification (avoiding the URL race condition):** Once the app loads, the fixture asserts that `navbarPage.userMenuButton` contains `userAccount.name`. Waiting only for the app's origin and `!url.hash.includes('code=')` is unsafe: right after `page.goto('/')`, the unauthenticated SPA already satisfies both conditions while fetching `/config.json` before `keycloak.init()` triggers the redirect. Checking the authenticated user menu guarantees the right account actually reached the app.
+## Adding a user
 
-### 4. Protecting Persistent User-Level State (`@side-account`)
-
-Separate browser contexts isolate **browser and Keycloak sessions**, not **server-side data tied to a username**. For example, Super Portal stores preferences by username (`super-portal/backend/app/routers/preferences.py`), so two parallel tests using `standard1` in separate contexts would still overwrite each other's settings.
-
-To handle this cleanly without premature complexity:
-
-- Tests that modify user-level settings use `standardSideUser` (`standard2`) and must carry the `@side-account` tag.
-- `playwright.config.ts` splits runs into two projects: the main browser project (`grepInvert: /@side-account/`, parallel) and `side-accounts` (`grep: /@side-account/`, `workers: 1`).
-- `standardSideUser` enforces this invariant at runtime: using it without `@side-account` fails immediately before opening a browser.
-
----
-
-## Approaches Evaluated and Ranked
-
-| Rank | Approach | Summary & Verdict |
-| :---: | --- | --- |
-| **1** | **On-demand fresh `BrowserContext` with `clientCertificates` per actor** *(Implemented)* | Best fit for `charlie-playwright`. Minimal moving parts, true per-test Keycloak session isolation, no cookie artifacts on disk, fast filtered single-test runs, and nearly identical per-context speed locally (within 1–8 ms). |
-| **2** | **Pre-run `setup` project capturing `storageState` + `clientCertificates`** | Good fallback when an environment makes fresh PKI sign-in expensive or interactive (see triggers below). Downsides here: authenticates all accounts even for single-user runs, requires keeping `playwright/.auth/` out of git/CI artifacts, creates shared-session logout hazards, and adds little local speed for `keycloak-js` SPAs. |
-| **3** | **Worker-scoped authenticated contexts / pages** | Reuses a live SPA page across tests in a Playwright worker so `keycloak-js` keeps its in-memory JWT and avoids per-test OIDC redirects. Fastest for huge suites, but weakens test isolation (in-memory UI state, toasts, storage can leak) and complicates per-test traces and `playwright-bdd` actor fixtures. |
-| **4** | **Programmatic token acquisition or OIDC mocking** | Poor fit here: `keycloak-realm.json` disables direct access grants (public PKCE clients only), `keycloak-js` stores tokens in memory rather than `localStorage`, and mocking OIDC bypasses real PKI/Keycloak integration bugs. |
-| **5** | **OS certificate store + persistent browser profiles** *(Avoid)* | Mirrors manual browsing (`pki/install-certificates.ps1`), but triggers native OS certificate pickers Playwright cannot click, prevents running multiple actors side-by-side cleanly, breaks on Firefox/Linux CI, and leaks host machine state into tests. |
-
----
-
-## When to Revisit This Design in a Workplace Environment
-
-Keep the Gherkin features and named actor fixtures unchanged—only swap the plumbing inside `shared/fixtures.ts` and `playwright.config.ts` if one of these real-world triggers appears:
-
-1. **Re-introducing pre-run `storageState` capture:**
-   - Worth measuring if your workplace Keycloak enforces a **PKI confirmation screen**, slow **OCSP/CRL revocation checks**, slow **LDAP/directory lookups**, or **MFA**, or if the tested app uses **server-side BFF session cookies** that skip the IdP redirect altogether.
-   - *Guardrail:* Before saving `storageState`, always wait for an authenticated UI element showing the expected user's name (never just the app URL), and benchmark fresh vs. cached runs end-to-end including setup time.
-2. **Moving from `@side-account` to an account pool or lease:**
-   - Defer until enough stateful-user tests exist that serializing them under `workers: 1` becomes a real bottleneck.
-   - *CI caveat:* Mapping accounts by Playwright's `parallelIndex` (e.g. `standard1`–`standard4`) prevents collisions only **within one test run**. If multiple CI jobs target the same shared environment concurrently, each job has its own `worker 0` and they will still collide on server-side user data—requiring isolated environments per pipeline, CI concurrency locks, or an external account-leasing mechanism.
-3. **Adopting worker-scoped contexts:**
-   - Consider only if a very large `keycloak-js` suite becomes bottlenecked by per-test OIDC redirects and you are prepared to build explicit between-test app state reset hooks.
-
----
-
-## Adding a New Actor or Role
-
-1. Add the user's `.pfx` to the certificate folder (`TEST_CERTIFICATE_FOLDER`) and register the account in `shared/accounts.ts` under `ACCOUNTS`.
-2. Add the typed fixture property to `Users<AppPages>` and wire it via `openAs(...)` in `shared/fixtures.ts`.
-3. If the actor mutates persistent per-user state, enforce a tag check (like `@side-account`) and isolate it in `playwright.config.ts`.
-4. Reference the new fixture directly in step definitions—no changes to `playwright.config.ts` auth setup are needed.
+1. Create the user in Keycloak, with a certificate whose Common Name is the username, and put its
+   `.pfx` in the certificate folder.
+2. Add the account to `ACCOUNTS` in `shared/accounts.ts`.
+3. Add the fixture to `Users<AppPages>` and give it an `openAs(...)` line in `shared/fixtures.ts`.
+4. If the user's own data gets changed by tests, give it a tag check like `@side-account` and a
+   project of its own in `playwright.config.ts`.

@@ -1,4 +1,3 @@
-import Keycloak from 'keycloak-js';
 import { createContext, useContext } from 'react';
 
 export interface CurrentUser {
@@ -11,7 +10,7 @@ export interface CurrentUser {
 
 export interface Auth {
   user: CurrentUser;
-  /** A fresh access token for an API call. Signs in again if the session has ended. */
+  /** The current access token for API calls. Mirrors sessionStorage['token'] and refreshes from /api/me if cleared. */
   getToken(): Promise<string>;
   signOut(): void;
   /** Keycloak's own account page. */
@@ -24,43 +23,64 @@ interface AppConfig {
   clientId: string;
 }
 
-const APP_ROLES = ['admin', 'standard'];
+interface MeResponse {
+  username: string;
+  name: string;
+  email: string;
+  roles: string[];
+  is_admin: boolean;
+  token: string;
+}
+
+const TOKEN_STORAGE_KEY = 'token';
+
+async function fetchMe(): Promise<MeResponse> {
+  const response = await fetch('/api/me', { headers: { Accept: 'application/json' } });
+  if (response.status === 401) {
+    sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+    // A full reload lets oauth2-proxy redirect the browser to Keycloak to establish a new session.
+    window.location.reload();
+    return new Promise<never>(() => {});
+  }
+  if (!response.ok) throw new Error(`Couldn't load the signed-in user (error ${response.status}).`);
+  return (await response.json()) as MeResponse;
+}
 
 /**
- * Reads where Keycloak is from the server, then signs in. A browser that isn't signed in goes to
- * Keycloak's sign-in page and comes back here, so this only resolves for a signed-in user.
+ * Loads the signed-in user and access token from behind oauth2-proxy, storing the token in
+ * sessionStorage. oauth2-proxy has already authenticated the browser before serving this page.
  */
 export async function startAuth(): Promise<Auth> {
-  const response = await fetch('/config.json');
-  if (!response.ok) throw new Error(`Couldn't load the app settings (error ${response.status}).`);
-  const config = (await response.json()) as AppConfig;
+  const [configResponse, me] = await Promise.all([fetch('/config.json'), fetchMe()]);
+  if (!configResponse.ok) throw new Error(`Couldn't load the app settings (error ${configResponse.status}).`);
+  const config = (await configResponse.json()) as AppConfig;
 
-  const keycloak = new Keycloak({ url: config.keycloakUrl, realm: config.realm, clientId: config.clientId });
-  await keycloak.init({ onLoad: 'login-required', pkceMethod: 'S256', checkLoginIframe: false });
+  sessionStorage.setItem(TOKEN_STORAGE_KEY, me.token);
 
-  const claims = keycloak.tokenParsed ?? {};
-  const roles = (claims.realm_access?.roles ?? []).filter((role) => APP_ROLES.includes(role));
-  const username = String(claims.preferred_username ?? '');
+  const accountUrl =
+    `${config.keycloakUrl}/realms/${encodeURIComponent(config.realm)}/account` +
+    `?referrer=${encodeURIComponent(config.clientId)}&referrer_uri=${encodeURIComponent(window.location.href)}`;
+
   return {
     user: {
-      username,
-      name: String(claims.name ?? username),
-      email: String(claims.email ?? ''),
-      roles,
-      isAdmin: roles.includes('admin'),
+      username: me.username,
+      name: me.name,
+      email: me.email,
+      roles: me.roles,
+      isAdmin: me.is_admin,
     },
     async getToken() {
-      try {
-        await keycloak.updateToken(30);
-      } catch {
-        await keycloak.login();
-      }
-      return keycloak.token ?? '';
+      const stored = sessionStorage.getItem(TOKEN_STORAGE_KEY);
+      if (stored) return stored;
+      const refreshed = await fetchMe();
+      sessionStorage.setItem(TOKEN_STORAGE_KEY, refreshed.token);
+      return refreshed.token;
     },
     signOut() {
-      void keycloak.logout({ redirectUri: `${window.location.origin}/signed-out` });
+      sessionStorage.removeItem(TOKEN_STORAGE_KEY);
+      window.location.assign('/oauth2/sign_out?rd=%2Fsigned-out');
     },
-    accountUrl: keycloak.createAccountUrl(),
+    accountUrl,
   };
 }
 

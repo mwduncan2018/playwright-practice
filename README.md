@@ -14,8 +14,10 @@ all signing in through Keycloak with client certificates (PKI), not passwords.
 
 The files at the root make up the local environment the tests run against:
 
-- `docker-compose.yml` makes the test certificates, then starts Keycloak, Super Catalog and Super Portal.
-- `keycloak-realm.json` defines the users, roles, app clients and certificate sign-in that Keycloak loads.
+- `docker-compose.yml` makes the test certificates, then starts Keycloak, Super Catalog, Super Portal,
+  and an `oauth2-proxy` reverse proxy in front of each app.
+- `keycloak-realm.json` defines the users, roles, confidential app clients and certificate sign-in that
+  Keycloak loads.
 - `pki/` makes the test CA and the users' certificates: see [pki/README.md](pki/README.md).
 - `.gitattributes` keeps Unix line endings, so files still work inside Linux containers when the
   repo is checked out on Windows.
@@ -79,14 +81,19 @@ Both apps share these users. None has a password: each signs in with their own c
 
 ### App clients
 
-| Client | App address |
-| --- | --- |
-| `super-catalog` | http://localhost:3001 |
-| `super-portal` | http://localhost:3002 |
+| Client | App address (via `oauth2-proxy`) | Upstream app |
+| --- | --- | --- |
+| `super-catalog` | http://localhost:3001 | `super-catalog-proxy` → `super-catalog` |
+| `super-portal` | http://localhost:3002 | `super-portal-proxy` → `super-portal` |
 
-Both are public clients using the authorization code flow with PKCE, the usual setup for a React
-app. Keycloak only sends users back to each app's own address. Because both apps use the same realm,
-signing in to one signs you in to the other in the same browser.
+Both apps sit behind `oauth2-proxy` (the BFF / reverse-proxy pattern). Each proxy is a confidential
+OIDC client using Authorization Code + PKCE with Keycloak, stores the user's encrypted session in an
+`HttpOnly` cookie (`_oauth2_proxy_catalog` / `_oauth2_proxy_portal`, split across `_0`/`_1` when
+tokens exceed 4 KB), and forwards the verified access token to FastAPI via
+`X-Forwarded-Access-Token`. Each frontend fetches `/api/me` on startup and stores the token in
+`sessionStorage['token']` (repopulating it automatically on reload from the proxy cookie without
+redirecting to Keycloak). Because both apps share the same Keycloak realm, signing in to one signs
+you in to the other in the same browser.
 
 '''
 Creating Gherkin from Manual Test Plan

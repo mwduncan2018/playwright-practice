@@ -132,3 +132,4 @@ class MeOut(BaseModel):
     email: str
     roles: list[str]
     is_admin: bool
+    token: str

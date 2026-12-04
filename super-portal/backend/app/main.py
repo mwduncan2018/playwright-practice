@@ -7,7 +7,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
-from .auth import CurrentUser
+from .auth import CurrentToken, CurrentUser
 from .config import settings
 from .db import reset_database
 from .routers import announcements, home, people, preferences, reports, requests
@@ -35,9 +35,14 @@ def frontend_config() -> dict[str, str]:
 
 
 @app.get("/api/me", response_model=MeOut, tags=["me"])
-def me(user: CurrentUser) -> MeOut:
+def me(user: CurrentUser, token: CurrentToken) -> MeOut:
     return MeOut(
-        username=user.username, name=user.name, email=user.email, roles=sorted(user.roles), is_admin=user.is_admin
+        username=user.username,
+        name=user.name,
+        email=user.email,
+        roles=sorted(user.roles),
+        is_admin=user.is_admin,
+        token=token,
     )
 
 

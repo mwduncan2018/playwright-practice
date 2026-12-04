@@ -54,9 +54,9 @@ export function testWithUsers<AppPages extends AppPagesWithUserMenu>(createAppPa
     const appPages = createAppPages(page);
 
     if (startSignedIn) {
-      await page.goto('/');
       const signedInOrRefused = appPages.navbarPage.userMenuButton.or(keycloakPage.errorMessageText);
       try {
+        await page.goto('/', { timeout: 15_000 });
         await signedInOrRefused.waitFor({ state: 'visible', timeout: 15_000 });
       } catch (error) {
         throw new Error(
