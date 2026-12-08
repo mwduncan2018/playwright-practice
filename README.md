@@ -5,7 +5,9 @@ signing in through Keycloak with client certificates (PKI), not passwords.
 
 | Folder | What it holds | Status |
 | --- | --- | --- |
-| `charlie-playwright/` | The Playwright tests for both apps, as Gherkin scenarios with playwright-bdd | In progress, see [charlie-playwright/README.md](charlie-playwright/README.md) |
+| `charlie-playwright/` | Super Catalog's Playwright tests, as Gherkin scenarios with playwright-bdd | In progress, see [charlie-playwright/README.md](charlie-playwright/README.md) |
+| `epsilon-playwright/` | Super Portal's Playwright tests, as Gherkin scenarios with playwright-bdd | In progress, see [epsilon-playwright/README.md](epsilon-playwright/README.md) |
+| `package-playwright/` | `@super-apps/test-package`, which both test repos install: config, reporter, sign-in, fixture builders, base pages | See [package-playwright/README.md](package-playwright/README.md) |
 | `super-catalog/` | Super Catalog: React front end, FastAPI back end | Ready at http://localhost:3001 |
 | `super-portal/` | Super Portal: React front end, FastAPI back end | Ready at http://localhost:3002 |
 
@@ -117,9 +119,9 @@ about sign-in in `localStorage`. Where they differ, or guess, it's listed here.
 
 | Guessed here, not checked at work | If work differs |
 | --- | --- |
-| Keycloak's confirmation page ("You will be logged in as …") is turned off; Keycloak shows it by default | `signInWithCertificate()` in charlie's test package needs a step that clicks Continue |
-| oauth2-proxy sends the browser straight to Keycloak, with no "Sign in with" page | `signInWithCertificate()` in charlie's test package needs a step that clicks through it |
-| Only Keycloak's address asks for the certificate | The other address goes in `newCertificateContext()` in `charlie-playwright/packages/test-package` |
+| Keycloak's confirmation page ("You will be logged in as …") is turned off; Keycloak shows it by default | `signInWithCertificate()` in `package-playwright` needs a step that clicks Continue |
+| oauth2-proxy sends the browser straight to Keycloak, with no "Sign in with" page | `signInWithCertificate()` in `package-playwright` needs a step that clicks through it |
+| Only Keycloak's address asks for the certificate | The other address goes in `newCertificateContext()` in `package-playwright` |
 | A certificate's common name is the username | `ACCOUNTS` holds work's usernames and names; nothing else changes |
 | oauth2-proxy renews the session after 4 minutes and its cookie lasts 8 hours (its defaults are no renewal and 7 days); Keycloak keeps its defaults: 5-minute access tokens, sessions that end after 30 idle minutes or 10 hours, refresh tokens that can be used more than once | How long a saved or shared session lasts |
 | API calls go to the app's own address with `Authorization: Bearer`, but the back end uses the token the proxy forwards, so a stale or wrong Bearer token has no effect | A page left open past its token's lifetime, or a test that calls the API with an old token, gets 401s |

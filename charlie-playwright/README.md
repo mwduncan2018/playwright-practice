@@ -1,58 +1,48 @@
 # charlie-playwright
 
-Playwright end-to-end tests. This folder started on 2026-11-17 as a copy of `alpha-playwright`.
+Playwright end-to-end tests for Super Catalog. This folder started on 2026-11-17 as a copy of `alpha-playwright`,
+and tested both apps until 2026-12-08, when Super Portal's tests moved to `epsilon-playwright`.
 
-## Apps
+## The app
 
-Each app's tests are in a folder of their own. A run tests one app: set `TEST_APP_FOLDER` to its
-folder and `TEST_APP_URL` to its site.
+This repo tests Super Catalog. Super Portal's tests are in `epsilon-playwright`, and what both share is
+the test package in `package-playwright`.
 
-| `TEST_APP_FOLDER`     | `TEST_APP_URL`           |
-| --------------------- | ------------------------ |
-| `tests/super-catalog` | `http://localhost:3001/` |
-| `tests/super-portal`  | `http://localhost:3002/` |
-
-Super Catalog and Super Portal run in the repo's local Docker environment and sign in through its
-Keycloak, with a client certificate and no password. Start it from the repo root with
+Super Catalog runs in the repo's local Docker environment at `http://localhost:3001/` and signs in
+through its Keycloak, with a client certificate and no password. Start it from the repo root with
 `docker compose up -d --wait`, which also creates the certificates (see `pki/README.md` at the repo
-root). Their tests follow the manual test plans in their folders, such as
-`tests/super-catalog/super-catalog-test-plan.md`. The plans are Markdown, so GitHub shows them as
-pages, and each ID in a plan's Cases table links to its case.
+root). The tests follow the manual test plan, `super-catalog-test-plan.md`. It's Markdown, so GitHub
+shows it as a page, and each ID in its Cases table links to its case.
 
 ## The test package
 
-`packages/test-package` stands in for the package the work test repos share: Super Catalog and Super Portal
-each use it the way a work repo would use the published one. It's installed as `@super-apps/test-package`
-(a `file:` dependency in `package.json`) and imported by that name, never by a path. It has
-`@playwright/test` and `playwright-bdd` as peer dependencies, so there's one copy of each.
+This repo is a consumer of `@super-apps/test-package`, built in `package-playwright` (see its README).
+It's installed from a packed version, `package-playwright/releases/super-apps-test-package-<version>.tgz`,
+the way a work repo installs the published package, and imported by name, never by a path.
 
-| In the package (`src/`)                                                                                  | In each app                                                                         |
-| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| `test` and `expect`, the base every app extends (`fixtures/fixtures.ts`)                                 | `fixtures.ts`: one `base.extend` with its users, test data and `scenarioContext`    |
-| Certificate sign-in: `certificate()`, `newCertificateContext()`, `signInWithCertificate()` and its errors | `createBdd(test)`, on its own `test`, so steps see all its fixtures                 |
-| Fixture builders: `signedInUserFixture()`, `signedOutUserFixture()`, `testDataFixture()`                 | Its accounts and roles (`support/accounts.ts`), and which certificate each uses     |
-| `BasePage`, `KeycloakPage`, `OAuth2ProxyPage`                                                            | Its page objects, including its "couldn't sign you in" page                         |
-| `TEST_KEYCLOAK_URL`, `TEST_CERTIFICATE_FOLDER`, `TEST_CERTIFICATE_PASSPHRASE`                            | Its test data, and test data helpers only it uses, such as `uniqueSku()`            |
-| `uniqueSuffix()`, `dateFromToday()`                                                                      |                                                                                     |
+- **`playwright.config.ts` is two lines:** it re-exports the package's config. The package's config sets
+  everything from the environment variables below, and expects this repo's layout: `features/*.feature`,
+  `steps/*.steps.ts` and `fixtures.ts`.
+- **`fixtures.ts` extends the package's `test`** with this app's users, test data and `scenarioContext`,
+  then calls `createBdd(test)` itself, so steps see all of them.
+- **Each user is one line,** made by the package's fixture builder: `adminUser: signedInAs('admin')`.
+  The package owns how a user signs in; this repo says who, with its accounts in `support/accounts.ts`.
+- **What only this app needs stays here:** its page objects (including its "couldn't sign you in"
+  page), its test data and `uniqueSku()`.
 
-A **fixture builder** is a function that returns a fixture: the package owns how a user signs in, and
-the app says who. `adminUser: signedInAs('admin')` in Super Portal's `fixtures.ts` is one line, and steps
-still get `adminUser.allRequestsPage`.
-
-The package knows no users, roles, apps or test data; anything only one app needs stays in that app. A
-change to the package affects both apps, so run both apps' scenarios after one. Unlike at work, the
-package is a folder in this repo, not a published version that each repo pins and upgrades.
+To take a new version of the package, release it in `package-playwright`, then point this repo's
+`package.json` at the new `.tgz` and run `npm install`.
 
 ## Gherkin scenarios
 
 The tests are written in Gherkin with [playwright-bdd](https://vitalets.github.io/playwright-bdd/), which runs them
 with Playwright's own test runner.
 
-- **Features** are in each app's `features` folder, such as `tests/super-catalog/features/dashboard.feature`. Each
+- **Features** are in the `features` folder, such as `features/dashboard.feature`. Each
   scenario is one case from the plan, named with its ID and title and tagged with its plan tag and its ID, such as
   `@smoke @SC-002`.
-- **Step definitions** are in the app's `steps` folder, one file per feature, such as `dashboard.steps.ts`. They
-  import `When`, `Then` and `expect` from the app's `fixtures.ts`, and ask for users by name, the same way a test
+- **Step definitions** are in the `steps` folder, one file per feature, such as `dashboard.steps.ts`. They
+  import `When`, `Then` and `expect` from `fixtures.ts`, and ask for users by name, the same way a test
   does: `When('the standard user opens the Dashboard', async ({ standardUser }) => { ... })`. Steps never go in page
   objects.
 - **Each line comes from the plan and names the user**: the standard user, the admin user, the standard side user
@@ -71,19 +61,19 @@ with Playwright's own test runner.
 - **A step asks only for the user its text names.** Playwright opens a browser for every user a step asks for, so a
   Then step that asked for a different user would check that user's empty page.
 - **Checks keep their messages**: the plan's expected result, word for word, inside `expect(`.
-- **Test data several scenarios need from the start is a fixture**, such as `testProduct`. Every step in a scenario
+- **Test data several scenarios need from the start is a fixture**, such as `testProduct`, made with the package's
+  `testDataFixture()`. Every step in a scenario
   that asks for one gets the same one. Test data for one scenario is set up by a Given step instead, which keeps it
   in `scenarioContext`: SC-009's "Given the admin user has the category in the test data" keeps it in
-  `scenarioContext.testCategory`, and SP-009's announcement is in `scenarioContext.testAnnouncement`.
+  `scenarioContext.testCategory`.
 - **A value one step makes for a later step goes in `scenarioContext`**, which starts empty in each scenario. In
   SC-004, the When step that selects Export CSV keeps the download in `scenarioContext.csvDownload`, and the Then
-  steps check its name and rows. In Super Portal, the step that checks a new request's number keeps it in
-  `scenarioContext.requestNumber`.
+  steps check its name and rows. 
 - **Brackets and slashes are escaped in a step definition's text**, because Cucumber expressions use `(` and `)`
   for optional text and `/` for alternatives. The feature says `the next-page arrow (›)` and the step definition
   says `'… the next-page arrow \\(›\\)'`.
-- **The ID tag links a scenario to its case**: a scenario tagged `@SC-002` or `@SP-006` shows that tag in the
-  HTML report, and `--grep @SP-006` runs just that case.
+- **The ID tag links a scenario to its case**: a scenario tagged `@SC-002` shows that tag in the
+  HTML report, and `--grep @SC-002` runs just that case.
 
 Playwright runs specs that bddgen generates from the features, so generate them before each run. `npm test` does
 both, and passes anything after `--` to `playwright test`:
@@ -96,7 +86,7 @@ npm test -- --grep @SC-002
 `npx bddgen` on its own regenerates them, after a change to a feature or a step, before running with
 `npx playwright test` or from VS Code's Playwright extension. Each one goes beside its feature, such as
 `features/dashboard.feature.spec.js`. Git and ESLint ignore them, and they're never edited by hand. Before writing
-them, bddgen deletes every `.spec.js` file in the app's folder, so never keep a hand-written one there.
+them, bddgen deletes every `.spec.js` file in `features`, so never keep a hand-written one there.
 
 ## Environment variables
 
@@ -107,7 +97,7 @@ A variable set in the shell overrides `.env`. A pipeline has no `.env`, so it mu
 
 | Variable               | What it sets                                   | Values                                              | If not set                       |
 | ---------------------- | ---------------------------------------------- | --------------------------------------------------- | -------------------------------- |
-| `TEST_APP_FOLDER`      | The folder of tests to run                     | A path from this folder, like `tests/super-catalog` | Every test in this project runs  |
+
 | `TEST_APP_URL`         | The app's address, which `page.goto('/')` uses | A full URL, like `http://localhost:3001/`           | `page.goto('/')` doesn't work    |
 | `TEST_BROWSER`         | The browser to run in                          | `chromium`, `firefox`, `webkit`, `msedge`, `chrome` | "No tests found"                 |
 | `TEST_PARALLEL`        | Whether tests in the same file run at one time | `true` turns it on; anything else is off            | Off                              |
@@ -119,12 +109,11 @@ A variable set in the shell overrides `.env`. A pipeline has no `.env`, so it mu
 | `TEST_CERTIFICATE_FOLDER` | The folder of the accounts' `.pfx` files    | A path from this folder, like `../pki/certs`        | Signing in fails                 |
 | `TEST_CERTIFICATE_PASSPHRASE` | The passphrase of the `.pfx` files      | The local one is in `.env.example`                  | Signing in fails                 |
 
-- `TEST_APP_FOLDER` and `TEST_APP_URL` go together. If they don't match, one app's tests run against
-  the other app's site.
+
 - Each test account signs in with its own client certificate, `<username>.pfx` in
-  `TEST_CERTIFICATE_FOLDER`, such as `admin1.pfx`. Super Catalog and Super Portal's tests use admin1,
+  `TEST_CERTIFICATE_FOLDER`, such as `admin1.pfx`. Super Catalog's tests use admin1,
   standard1 and standard2. The browser presents the certificate to `TEST_KEYCLOAK_URL` and to no other
-  site. Keycloak's own HTTPS certificate comes from the local test CA, so `playwright.config.ts` sets
+  site. Keycloak's own HTTPS certificate comes from the local test CA, so the package's config sets
   `ignoreHTTPSErrors`.
 - `msedge` and `chrome` run the Microsoft Edge and Google Chrome installed on the machine. The other
   three are browsers Playwright downloads, which aren't digitally signed, so Windows Smart App Control
@@ -148,7 +137,7 @@ Each local run saves its HTML report in a folder of its own under `playwright-hi
 Each run also deletes the oldest runs beyond `TEST_HISTORY_KEEP`. `npx playwright test --list` only
 lists the tests, so it isn't saved.
 
-Each report's title shows the run's `TEST_APP_FOLDER`, `TEST_BROWSER` and `TEST_APP_URL` as they were
+Each report's title shows the repo's name and the run's `TEST_BROWSER` and `TEST_APP_URL` as they were
 set, and the list shows them in its App and Browser columns.
 
 The list uses the same light or dark theme as Playwright's reports: the one picked with the gear icon
@@ -191,7 +180,7 @@ npm run lint
 
 ## Page objects
 
-Every page object class extends `BasePage` from the test package (`packages/test-package/src/pages/base.page.ts`): pages, and components such as
+Every page object class extends `BasePage` from the test package: pages, and components such as
 the navbar, alerts, wizards and dialogs. The base page gives each one:
 
 - `getCurrentUrl()`: the address the browser is on now. It reads the address once, without waiting, so
@@ -201,10 +190,8 @@ the navbar, alerts, wizards and dialogs. The base page gives each one:
 - `takeScreenshot(name)`: a full-page screenshot, added to the test's report under that name. It only
   works while a test is running.
 
-Each app's page objects go in a `pages` folder in that app's test folder. For example,
-`tests/super-catalog/pages/products.page.ts` is Super Catalog's Products page. Parts that appear on many
-pages, such as the menu, a dialog or a wizard, are component classes in the same folder. Each app's
-`fixtures.ts` lists every page and component a user has.
+Page objects go in the `pages` folder. For example, `pages/products.page.ts` is the Products page. Parts that appear on many
+pages, such as the menu, a dialog or a wizard, are component classes in the same folder. `fixtures.ts` lists every page and component a user has.
 
 ### What goes in a page object
 
@@ -228,13 +215,13 @@ await adminUser.productFormPage.createButton.click();
   (`softwareReviewRegion`), each fixed message (`settingsSavedAlert`), the first row
   (`firstProductRow`).
 - **Pages are opened from the navbar**, the way a person moves around the app:
-  `await adminUser.navbarPage.productsLink.click()`. Each app's `NavbarPage` has a property for every link in
+  `await adminUser.navbarPage.productsLink.click()`. The `NavbarPage` has a property for every link in
   its menu. A page the menu doesn't link to is opened from the page that does: the New product form from
   Products, and a request's page from its number on My requests or Approvals. Page objects have no `path`.
   `page.goto` is only for a plan step that goes to an address, such as "Go to the address /products/new.",
   and for the signed-out user's first visit.
 - **A dialog that's still open blocks the navbar.** A submitted request wizard stays open until it's
-  closed, so the plan selects Done before the user moves on (SP-006, SP-007 and SP-008).
+  closed, so the plan selects Done before the user moves on.
 - **Methods only for dynamic tables and lists**: rows that come and go, found by a value a test
   creates or loops over, such as `adminUser.productsPage.productRow(sku)`,
   `adminUser.approvalsPage.approveButton(requestNumber)` or
@@ -336,7 +323,7 @@ expected account's name. If sign-in fails, it says why: what Keycloak's, the app
 [multi-user-pki-auth.md](multi-user-pki-auth.md) for why the tests sign in this way, how it runs in
 parallel, and when to change it.
 
-Each app's step files import `When`, `Then` and `expect` from the app's `fixtures.ts`. A step asks for
+The step files import `When`, `Then` and `expect` from `fixtures.ts`. A step asks for
 the users it needs by name, the same way it asks for any fixture:
 
 <!-- prettier-ignore -->
@@ -345,11 +332,9 @@ When('the admin user selects Approve for the request, enters the note, and selec
 ```
 
 Each user gets a fresh browser context of their own, with their account's certificate and every page
-object for the app on it. A signed-in user's browser opens on the app's home page, the Dashboard or
-Home, so the navbar is there from the first step. The signed-out user's browser has the standard
+object for the app on it. A signed-in user's browser opens on the app's home page, the Dashboard, so the navbar is there from the first step. The signed-out user's browser has the standard
 account's certificate and starts on a blank page so the sign-in scenario controls the first visit.
-Each also has their `page`, their `account` (such as `adminUser.account.name`) and `keycloakPage`,
-for Keycloak's error page. Playwright only opens browsers for the users a test asks for, and the
+Each also has their `page` and their `account` (such as `adminUser.account.name`). Playwright only opens browsers for the users a test asks for, and the
 trace shows every user's page.
 
 | User               | Account   | Use it for                                                                        |

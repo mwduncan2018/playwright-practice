@@ -164,7 +164,7 @@ Checks follow Playwright's advice to [use web-first assertions](https://playwrig
 ## Users, sign-in and certificates
 
 - **Steps ask for users by name,** as fixtures. Each user has their own browser, with their account's client certificate and every page object on it, plus `page`, `account` and `keycloakPage`. A signed-in user's browser opens on the app's home page, so the navbar is there from the first step. The signed-out user's has the standard account's certificate but hasn't opened the app, and starts empty. See Playwright's [Testing multiple roles with POM fixtures](https://playwright.dev/docs/auth#testing-multiple-roles-with-pom-fixtures).
-- **Sign in for every test, and save nothing.** Each scenario signs in the users it uses, in browser contexts of its own, so every test has its own Keycloak session and no test can expire or sign out another's. No setup project and no saved `storageState`. See charlie-playwright's [multi-user-pki-auth.md](charlie-playwright/multi-user-pki-auth.md).
+- **Sign in for every test, and save nothing.** Each scenario signs in the users it uses, in browser contexts of its own, so every test has its own Keycloak session and no test can expire or sign out another's. No setup project and no saved `storageState`. See [multi-user-pki-auth.md](charlie-playwright/multi-user-pki-auth.md) in either test repo.
 - **Shared accounts** (`standardUser`, `adminUser`) run in many tests at once. Those tests never change the user's stored data, such as settings.
 - **A scenario that changes the user's own data** uses `standardSideUser` and is tagged `@side-account`, which runs it on its own. That only holds within one run: when sharding, run the `side-accounts` project as a job of its own, and give every job that runs it against the same environment the same GitLab `resource_group` (a plain name, such as `side-accounts-staging`), so pipelines and browser matrices take turns. GitLab keeps resource groups per project.
 - **Sign in with client certificates, never passwords.** Keycloak is certificate-only. Each browser context gets its account's `.pfx` through Playwright's `clientCertificates` option, for Keycloak's address only (`TEST_KEYCLOAK_URL`). Nothing is typed on Keycloak's pages.
@@ -189,12 +189,12 @@ Checks follow Playwright's advice to [use web-first assertions](https://playwrig
 - Prettier with single quotes.
 - Page objects, shared code and the README use a print width of 120.
 - Step files use `--print-width 1000 --object-wrap collapse`, so each statement stays on one line. Never re-wrap them at 120. Prettier doesn't format feature files.
-- **Lint with `npm run lint`** in `charlie-playwright`. It runs typescript-eslint's `no-floating-promises`, which Playwright's [Lint your tests](https://playwright.dev/docs/best-practices#lint-your-tests) recommends, so every Playwright call is awaited. It also runs two rules from `eslint-plugin-playwright`: `missing-playwright-await`, for retrying checks and `test.step`, and `prefer-web-first-assertions`, so no check reads a value from the page.
+- **Lint with `npm run lint`** in each Playwright folder. It runs typescript-eslint's `no-floating-promises`, which Playwright's [Lint your tests](https://playwright.dev/docs/best-practices#lint-your-tests) recommends, so every Playwright call is awaited. It also runs two rules from `eslint-plugin-playwright`: `missing-playwright-await`, for retrying checks and `test.step`, and `prefer-web-first-assertions`, so no check reads a value from the page.
 
 ## Working on this project
 
 - **"Discuss":** answer with options and a recommendation, then wait. Change no files until there's a go-ahead.
-- **Which framework:** "Playwright" means `charlie-playwright`, the repo's only Playwright project. These guidelines describe it; its tests became Gherkin scenarios on 2026-11-17.
+- **Which framework:** "Playwright" means the three Playwright folders: `charlie-playwright` (Super Catalog), `epsilon-playwright` (Super Portal) and `package-playwright`, the test package both install. Their tests became Gherkin scenarios on 2026-11-17, and were split into one repo per app on 2026-12-08.
 - **Git:** branch off `master` before committing. Commit, merge, push and delete the branch only when asked. No pull requests.
 - **`.env`:** don't edit it. The user keeps it.
 - **Example apps:** no deliberate gaps or planted bugs.

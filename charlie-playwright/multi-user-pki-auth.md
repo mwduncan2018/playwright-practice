@@ -25,7 +25,8 @@ certificate-only: it reads the client certificate, takes the username from its C
 the browser straight back, with no form and no confirmation page (the realm turns off the
 confirmation page Keycloak shows by default).
 
-Sign-in lives in the test package, `packages/test-package` (see the README's "The test package"). Each
+Sign-in lives in the test package, `@super-apps/test-package`, built in `package-playwright` (see the README's
+"The test package"). Each
 user fixture in the app's `fixtures.ts` is made by the package's fixture builder, `signedInUserFixture()`,
 from what only the app knows: the account, its certificate (`certificate(username)`), the app's page
 objects, its user menu and its "couldn't sign you in" message. The fixture the builder returns:
@@ -49,7 +50,7 @@ scenario signs in only the users its steps ask for, and all of them before its f
 
 ## Users and accounts
 
-The accounts are in `ACCOUNTS` in each app's `support/accounts.ts`. Each one's `.pfx` is in
+The accounts are in `ACCOUNTS` in `support/accounts.ts`. Each one's `.pfx` is in
 `TEST_CERTIFICATE_FOLDER`, named after its username.
 
 | Fixture            | Account key     | Username    | Use it for                                                       |
@@ -101,8 +102,8 @@ on this stack showed:
 
 ## When to change it
 
-Keep the features, steps and user fixtures as they are. Change only the test package, the app's `fixtures.ts` and
-`playwright.config.ts` if one of these turns up at work:
+Keep the features, steps and user fixtures as they are. Change only the test package (release a new version and install it in each repo) and `fixtures.ts`
+if one of these turns up at work:
 
 - **Test accounts have no `.pfx` files** (certificates on smart cards only): nothing can sign in
   unattended. Ask for certificate files for the test accounts.
@@ -138,8 +139,8 @@ Keep the features, steps and user fixtures as they are. Change only the test pac
 
 1. Create the user in Keycloak, with a certificate whose Common Name is the username, and put its
    `.pfx` in the certificate folder.
-2. Add the account to `ACCOUNTS` in the app's `support/accounts.ts`.
-3. Add the fixture to the app's `fixtures.ts`: its type in the `PortalFixtures` or `CatalogFixtures` type, and
+2. Add the account to `ACCOUNTS` in `support/accounts.ts`.
+3. Add the fixture to the app's `fixtures.ts`: its type in the `CatalogFixtures` type, and
    one line that builds it, such as `approverUser: signedInAs('approver')`.
 4. If the user's own data gets changed by tests, give it a tag check like `@side-account` and a
-   project of its own in `playwright.config.ts`.
+   project of its own in the test package's config.

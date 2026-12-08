@@ -1,0 +1,23 @@
+{
+  "name": "epsilon-playwright",
+  "version": "1.0.0",
+  "description": "Playwright tests for super-portal, as Gherkin scenarios with playwright-bdd",
+  "scripts": {
+    "test": "bddgen && playwright test",
+    "report:history": "playwright show-report playwright-history --port 9432",
+    "lint": "eslint ."
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "devDependencies": {
+    "@playwright/test": "^1.65.0",
+    "@super-apps/test-package": "file:../package-playwright/releases/super-apps-test-package-1.0.0.tgz",
+    "@types/node": "^26.6.6",
+    "eslint": "^10.15.0",
+    "eslint-plugin-playwright": "^2.12.2",
+    "playwright-bdd": "^9.2.1",
+    "typescript-eslint": "^8.72.2"
+  }
+}
