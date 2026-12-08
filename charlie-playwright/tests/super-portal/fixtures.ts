@@ -1,8 +1,11 @@
-import type { Page } from '@playwright/test';
-import { createBdd } from 'playwright-bdd';
+import { expect, type Page } from '@playwright/test';
+import { createBdd, test as base } from 'playwright-bdd';
 
-import { expect, testWithUsers } from '../../shared/fixtures';
-import { testPlan } from '../../shared/test-plan';
+import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
+import { TestPlan } from './support/test-plan';
+import type { SignedInUser } from './support/types/signed-in-user';
+import type { SignedOutUser } from './support/types/signed-out-user';
+import { UserSignIn } from './support/user-sign-in';
 import { AccessDeniedPage } from './pages/access-denied.page';
 import { AlertsPage } from './pages/alerts.page';
 import { AllRequestsPage } from './pages/all-requests.page';
@@ -52,17 +55,42 @@ function createPortalPages(page: Page) {
   };
 }
 
+type PortalPages = ReturnType<typeof createPortalPages>;
+
 interface PortalScenarioContext {
   requestNumber: string;
 }
 
-const plan = testPlan('Super Portal Manual Test Plan', '1.5');
+const testPlan = new TestPlan('Super Portal Manual Test Plan', '1.5');
 
-export const test = testWithUsers(createPortalPages).extend<{
+export const test = base.extend<{
+  standardUser: SignedInUser<PortalPages>;
+  adminUser: SignedInUser<PortalPages>;
+  standardSideUser: SignedInUser<PortalPages>;
+  signedOutUser: SignedOutUser<PortalPages>;
   testAnnouncement: TestAnnouncement;
   scenarioContext: PortalScenarioContext;
   testPlanAnnotation: void;
 }>({
+  standardUser: async ({ browser, baseURL }, use) => {
+    await UserSignIn.openAs(browser, baseURL, createPortalPages, 'standard', true, UserSignIn.signedIn<PortalPages>('standard'), use);
+  },
+
+  adminUser: async ({ browser, baseURL }, use) => {
+    await UserSignIn.openAs(browser, baseURL, createPortalPages, 'admin', true, UserSignIn.signedIn<PortalPages>('admin'), use);
+  },
+
+  standardSideUser: async ({ browser, baseURL }, use, testInfo) => {
+    if (!testInfo.tags.includes('@side-account')) {
+      throw new SideAccountTagMissingError();
+    }
+    await UserSignIn.openAs(browser, baseURL, createPortalPages, 'standard-side', true, UserSignIn.signedIn<PortalPages>('standard-side'), use);
+  },
+
+  signedOutUser: async ({ browser, baseURL }, use) => {
+    await UserSignIn.openAs(browser, baseURL, createPortalPages, 'standard', false, UserSignIn.signedOut<PortalPages>(), use);
+  },
+
   testAnnouncement: async ({}, use) => {
     await use(newTestAnnouncement());
   },
@@ -74,7 +102,7 @@ export const test = testWithUsers(createPortalPages).extend<{
   testPlanAnnotation: [
     async ({}, use, testInfo) => {
       const caseTag = testInfo.tags.find((tag) => /^@SP-\d{3}$/.test(tag));
-      if (caseTag) testInfo.annotations.push(plan(caseTag.slice(1)));
+      if (caseTag) testInfo.annotations.push(testPlan.annotation(caseTag.slice(1)));
       await use();
     },
     { auto: true },

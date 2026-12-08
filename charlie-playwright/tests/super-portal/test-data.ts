@@ -1,4 +1,4 @@
-import { dateFromToday, uniqueSuffix } from '../../shared/test-data';
+import { TestData } from './support/test-data';
 
 export interface TestAnnouncement {
   title: string;
@@ -8,8 +8,8 @@ export interface TestAnnouncement {
 
 export function newTestAnnouncement(): TestAnnouncement {
   return {
-    title: `Test announcement ${uniqueSuffix()}`,
+    title: `Test announcement ${TestData.uniqueSuffix()}`,
     message: 'The cafeteria opens an hour later on Friday.',
-    publishDate: dateFromToday(3),
+    publishDate: TestData.dateFromToday(3),
   };
 }

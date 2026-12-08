@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { uniqueSku, uniqueSuffix } from '../../shared/test-data';
+import { TestData } from './support/test-data';
 
 export interface TestProduct {
   sku: string;
@@ -12,7 +12,7 @@ export interface TestProduct {
 }
 
 export function newTestProduct(): TestProduct {
-  const sku = uniqueSku();
+  const sku = TestData.uniqueSku();
   return {
     sku,
     name: `Test product ${sku}`,
@@ -29,7 +29,7 @@ export interface TestCategory {
 }
 
 export function newTestCategory(): TestCategory {
-  const name = `Test category ${uniqueSuffix()}`;
+  const name = `Test category ${TestData.uniqueSuffix()}`;
   return { name, newName: `${name} (renamed)` };
 }
 

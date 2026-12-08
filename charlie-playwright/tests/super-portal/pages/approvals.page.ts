@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { BasePage } from '../../../shared/base.page';
+import { BasePage } from './base.page';
 
 export class ApprovalsPage extends BasePage {
   readonly summaryText: Locator;

@@ -165,7 +165,7 @@ npm run lint
 
 ## Page objects
 
-Every page object class extends the base page in `shared/base.page.ts`: pages, and components such as
+Every page object class extends the base page in the app's `pages/base.page.ts`: pages, and components such as
 the navbar, alerts, wizards and dialogs. The base page gives each one:
 
 - `getCurrentUrl()`: the address the browser is on now. It reads the address once, without waiting, so

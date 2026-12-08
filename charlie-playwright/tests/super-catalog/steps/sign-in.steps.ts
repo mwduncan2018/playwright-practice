@@ -1,4 +1,4 @@
-import { account } from '../../../shared/accounts';
+import { Accounts } from '../support/accounts';
 import { expect, Then, When } from '../fixtures';
 
 When('the signed-out user opens Super Catalog', async ({ signedOutUser }) => {
@@ -6,12 +6,12 @@ When('the signed-out user opens Super Catalog', async ({ signedOutUser }) => {
 });
 
 Then('the signed-out user sees that the Dashboard opens and says "Welcome, <name>." with the user\'s name', async ({ signedOutUser }) => {
-  const standardAccount = account('standard');
+  const standardAccount = Accounts.account('standard');
   await expect(signedOutUser.dashboardPage.welcomeText, 'The Dashboard opens and says "Welcome, <name>." with the user\'s name.').toHaveText(`Welcome, ${standardAccount.name}.`);
 });
 
 Then("the signed-out user sees that the user's name is shown at the top right", async ({ signedOutUser }) => {
-  const standardAccount = account('standard');
+  const standardAccount = Accounts.account('standard');
   await expect(signedOutUser.navbarPage.userMenuButton, "The user's name is shown at the top right.").toContainText(standardAccount.name);
 });
 

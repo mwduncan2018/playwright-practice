@@ -3,10 +3,10 @@ import type { Locator, Page } from '@playwright/test';
 import { BasePage } from './base.page';
 
 export class AppSignInErrorPage extends BasePage {
-  readonly errorAlert: Locator;
-  readonly errorMessageText: Locator;
+  public readonly errorAlert: Locator;
+  public readonly errorMessageText: Locator;
 
-  constructor(page: Page) {
+  public constructor(page: Page) {
     super(page);
     this.errorAlert = page.getByRole('alert').filter({ hasText: "couldn't sign you in" });
     this.errorMessageText = this.errorAlert.getByRole('paragraph');

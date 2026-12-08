@@ -6,7 +6,7 @@ How Playwright test automation is written in this repo: the test plans, the test
 
 - Every automated test automates a case from the app's manual test plan. Never write a test with no case in the plan. When a new test is needed, write its case into the plan first, then automate it.
 - Plans are Markdown files in the app's test folder (`tests/<app>/<app>-test-plan.md`), so GitHub shows them.
-- When a plan changes, bump its version and date, and bump the version in `testPlan('<plan name>', '<version>')` in the app's `fixtures.ts`.
+- When a plan changes, bump its version and date, and bump the version in `new TestPlan('<plan name>', '<version>')` in the app's `fixtures.ts`.
 - In a plan, escape placeholders such as `<number>` as `\<number>`, or GitHub hides them.
 - **Scenario name:** the case's ID and title. Tag it `@smoke` or `@regression` to match the plan, and with the case's ID, such as `@SP-006`, which adds an annotation with the plan's name, its version and the case's ID.
 - **Steps:** each action is a When line and each expected result a Then or And line, in the plan's order. Each line names the user, and a Then line starts with "the … user sees that":
@@ -119,7 +119,7 @@ Checks follow Playwright's advice to [use web-first assertions](https://playwrig
 
 ## Page objects
 
-- **Every page object class extends the base page** (`shared/base.page.ts`), pages and components alike: navbar, alerts, wizards, dialogs.
+- **Every page object class extends the base page** (`pages/base.page.ts` in each app's test folder), pages and components alike: navbar, alerts, wizards, dialogs.
 - **The base page stays small:** `getCurrentUrl()`, `getTabTitle()` and `takeScreenshot(name)`. No wrappers around click, fill or waiting.
 - **One class per file**, named after the class and ending in what it is: `home.page.ts`, `announcement.wizard.ts`, `confirm.dialog.ts`.
 - **Where they live:** page objects go in `tests/<app>/pages`. Each app's `fixtures.ts` puts every page and component on each user.

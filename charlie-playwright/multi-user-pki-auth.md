@@ -25,7 +25,7 @@ certificate-only: it reads the client certificate, takes the username from its C
 the browser straight back, with no form and no confirmation page (the realm turns off the
 confirmation page Keycloak shows by default).
 
-For each user a scenario uses, `openAs()` in `shared/fixtures.ts`:
+For each user a scenario uses, the user fixture in the app's `fixtures.ts` calls `UserSignIn.openAs()` in the app's `support/user-sign-in.ts`, which:
 
 1. Opens a new browser context with the account's `.pfx`, through Playwright's `clientCertificates`
    option, for Keycloak's address only (`TEST_KEYCLOAK_URL`).
@@ -46,7 +46,7 @@ scenario signs in only the users its steps ask for, and all of them before its f
 
 ## Users and accounts
 
-The accounts are in `ACCOUNTS` in `shared/accounts.ts`. Each one's `.pfx` is in
+The accounts are in `Accounts.ACCOUNTS` in each app's `support/accounts.ts`. Each one's `.pfx` is in
 `TEST_CERTIFICATE_FOLDER`, named after its username.
 
 | Fixture            | Account key     | Username    | Use it for                                                       |
@@ -98,7 +98,7 @@ on this stack showed:
 
 ## When to change it
 
-Keep the features, steps and user fixtures as they are. Change only the files in `shared/` and
+Keep the features, steps and user fixtures as they are. Change only the app's `fixtures.ts`, its `support/` folder and
 `playwright.config.ts` if one of these turns up at work:
 
 - **Test accounts have no `.pfx` files** (certificates on smart cards only): nothing can sign in
@@ -108,7 +108,7 @@ Keep the features, steps and user fixtures as they are. Change only the files in
   page. Add a step to `openAs()` that clicks through it. Without it, every sign-in waits 15 seconds
   and fails.
 - **The app's own address asks for the certificate too** (Chrome's certificate dialog names the
-  address that asks): add that origin to `clientCertificates()` in `shared/accounts.ts`. Playwright
+  address that asks): add that origin to `Accounts.clientCertificates()` in the app's `support/accounts.ts`. Playwright
   answers a certificate request only for the origins listed there.
 - **A certificate file won't load even with the right passphrase:** older tools export `.pfx` and
   `.p12` files with encryption that current Node no longer reads. Export the file again with AES
@@ -135,7 +135,7 @@ Keep the features, steps and user fixtures as they are. Change only the files in
 
 1. Create the user in Keycloak, with a certificate whose Common Name is the username, and put its
    `.pfx` in the certificate folder.
-2. Add the account to `ACCOUNTS` in `shared/accounts.ts`.
-3. Add the fixture to `Users<AppPages>` and give it an `openAs(...)` line in `shared/fixtures.ts`.
+2. Add the account to `Accounts.ACCOUNTS` in the app's `support/accounts.ts`.
+3. Add the fixture to the app's `fixtures.ts`: its type in `base.extend<{ ... }>`, and a builder that calls `UserSignIn.openAs(...)`.
 4. If the user's own data gets changed by tests, give it a tag check like `@side-account` and a
    project of its own in `playwright.config.ts`.
