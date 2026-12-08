@@ -3,7 +3,7 @@
 - **Application:** Super Catalog
 - **Version:** 1.5
 - **Date:** 2026-12-08
-- **Automated tests:** charlie-playwright/tests/super-catalog
+- **Automated tests:** playwright-super-catalog
 
 ## 1. Purpose
 

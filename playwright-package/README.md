@@ -1,7 +1,7 @@
-# package-playwright
+# playwright-package
 
 `@super-apps/test-package`: what every Super Apps test repo shares. It stands in for the package the work
-test repos share. `charlie-playwright` (Super Catalog) and `epsilon-playwright` (Super Portal) install it the
+test repos share. `playwright-super-catalog` (Super Catalog) and `playwright-super-portal` (Super Portal) install it the
 way a work repo installs the published package.
 
 ## What's in it
@@ -25,7 +25,7 @@ account, its certificate, the app's page objects and its user menu to `signedInU
 
 ## How a consumer uses it
 
-- `package.json` installs a packed version: `"@super-apps/test-package": "file:../package-playwright/releases/super-apps-test-package-2.0.0.tgz"`.
+- `package.json` installs a packed version: `"@super-apps/test-package": "file:../playwright-package/releases/super-apps-test-package-2.0.0.tgz"`.
 - `playwright.config.ts` is two lines, and passes the repo's own folder:
 
   ```ts

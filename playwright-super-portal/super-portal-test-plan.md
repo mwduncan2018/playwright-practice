@@ -3,7 +3,7 @@
 - **Application:** Super Portal
 - **Version:** 1.7
 - **Date:** 2026-12-08
-- **Automated tests:** charlie-playwright/tests/super-portal
+- **Automated tests:** playwright-super-portal
 
 ## 1. Purpose
 

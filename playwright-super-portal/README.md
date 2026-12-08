@@ -1,23 +1,24 @@
-# charlie-playwright
+# playwright-super-portal
 
-Playwright end-to-end tests for Super Catalog. This folder started on 2026-11-17 as a copy of `alpha-playwright`,
-and tested both apps until 2026-12-08, when Super Portal's tests moved to `epsilon-playwright`.
+Playwright end-to-end tests for Super Portal. They moved here from `charlie-playwright` (now
+`playwright-super-catalog`) on 2026-12-08, when each app got a test repo of its own. This folder was
+called `epsilon-playwright` until it was renamed the same day.
 
 ## The app
 
-This repo tests Super Catalog. Super Portal's tests are in `epsilon-playwright`, and what both share is
-the test package in `package-playwright`.
+This repo tests Super Portal. Super Catalog's tests are in `playwright-super-catalog`, and what both share is
+the test package in `playwright-package`.
 
-Super Catalog runs in the repo's local Docker environment at `http://localhost:3001/` and signs in
+Super Portal runs in the repo's local Docker environment at `http://localhost:3002/` and signs in
 through its Keycloak, with a client certificate and no password. Start it from the repo root with
 `docker compose up -d --wait`, which also creates the certificates (see `pki/README.md` at the repo
-root). The tests follow the manual test plan, `super-catalog-test-plan.md`. It's Markdown, so GitHub
+root). The tests follow the manual test plan, `super-portal-test-plan.md`. It's Markdown, so GitHub
 shows it as a page, and each ID in its Cases table links to its case.
 
 ## The test package
 
-This repo is a consumer of `@super-apps/test-package`, built in `package-playwright` (see its README).
-It's installed from a packed version, `package-playwright/releases/super-apps-test-package-<version>.tgz`,
+This repo is a consumer of `@super-apps/test-package`, built in `playwright-package` (see its README).
+It's installed from a packed version, `playwright-package/releases/super-apps-test-package-<version>.tgz`,
 the way a work repo installs the published package, and imported by name, never by a path.
 
 - **`playwright.config.ts` is two lines:** it calls the package's `definePlaywrightConfig(__dirname)`,
@@ -30,9 +31,9 @@ the way a work repo installs the published package, and imported by name, never 
 - **Each user is one line,** made by the package's fixture builder: `adminUser: signedInAs('admin')`.
   The package owns how a user signs in; this repo says who, with its accounts in `support/accounts.ts`.
 - **What only this app needs stays here:** its page objects (including its "couldn't sign you in"
-  page), its test data and `uniqueSku()`.
+  page), and its test data.
 
-To take a new version of the package, release it in `package-playwright`, then point this repo's
+To take a new version of the package, release it in `playwright-package`, then point this repo's
 `package.json` at the new `.tgz` and run `npm install`.
 
 ## Gherkin scenarios
@@ -42,14 +43,13 @@ with Playwright's own test runner.
 
 - **Features** are in the `features` folder, such as `features/dashboard.feature`. Each
   scenario is one case from the plan, named with its ID and title and tagged with its plan tag and its ID, such as
-  `@smoke @SC-002`.
+  `@smoke @SP-001`.
 - **Step definitions** are in the `steps` folder, one file per feature, such as `dashboard.steps.ts`. They
   import `When`, `Then` and `expect` from `fixtures.ts`, and ask for users by name, the same way a test
-  does: `When('the standard user opens the Dashboard', async ({ standardUser }) => { ... })`. Steps never go in page
+  does: `When('the standard user opens My requests', async ({ standardUser }) => { ... })`. Steps never go in page
   objects.
 - **Each line comes from the plan and names the user**: the standard user, the admin user, the standard side user
-  or the signed-out user. An action becomes a When line: "Open the Dashboard." is
-  `When the standard user opens the Dashboard`. An expected result becomes a Then or And line that starts with who
+  or the signed-out user. An action becomes a When line: "Open My requests." is `When the standard user opens My requests`. An expected result becomes a Then or And line that starts with who
   sees it: "The Suppliers count is 8." is `Then the standard user sees that the Suppliers count is 8`.
 - **Steps keep the plan's fixed text.** A parameter such as `{string}` or `{word}` comes in only when two scenarios
   need the same step with different values, and the check's message then uses it:
@@ -63,26 +63,25 @@ with Playwright's own test runner.
 - **A step asks only for the user its text names.** Playwright opens a browser for every user a step asks for, so a
   Then step that asked for a different user would check that user's empty page.
 - **Checks keep their messages**: the plan's expected result, word for word, inside `expect(`.
-- **Test data several scenarios need from the start is a fixture**, such as `testProduct`, made with the package's
-  `testDataFixture()`. Every step in a scenario
-  that asks for one gets the same one. Test data for one scenario is set up by a Given step instead, which keeps it
-  in `scenarioContext`: SC-009's "Given the admin user has the category in the test data" keeps it in
-  `scenarioContext.testCategory`.
+- **Test data several scenarios need from the start is a fixture,** made with the package's `testDataFixture()`;
+  Super Portal has none yet. Every step in a scenario that asks for one gets the same one. Test data for one scenario is set up by a Given step instead, which keeps it
+  in `scenarioContext`: SP-009's "Given the admin user has the announcement in the test data" keeps it in
+  `scenarioContext.testAnnouncement`.
 - **A value one step makes for a later step goes in `scenarioContext`**, which starts empty in each scenario. In
-  SC-004, the When step that selects Export CSV keeps the download in `scenarioContext.csvDownload`, and the Then
-  steps check its name and rows. 
+  SP-005, the step that checks a new request's number keeps it in `scenarioContext.requestNumber` for the steps
+  that open and cancel it. 
 - **Brackets and slashes are escaped in a step definition's text**, because Cucumber expressions use `(` and `)`
   for optional text and `/` for alternatives. The feature says `the next-page arrow (›)` and the step definition
   says `'… the next-page arrow \\(›\\)'`.
-- **The ID tag links a scenario to its case**: a scenario tagged `@SC-002` shows that tag in the
-  HTML report, and `--grep @SC-002` runs just that case.
+- **The ID tag links a scenario to its case**: a scenario tagged `@SP-006` shows that tag in the
+  HTML report, and `--grep @SP-006` runs just that case.
 
 Playwright runs specs that bddgen generates from the features, so generate them before each run. `npm test` does
 both, and passes anything after `--` to `playwright test`:
 
 ```bash
 npm test
-npm test -- --grep @SC-002
+npm test -- --grep @SP-006
 ```
 
 `npx bddgen` on its own regenerates them, after a change to a feature or a step, before running with
@@ -100,7 +99,7 @@ A variable set in the shell overrides `.env`. A pipeline has no `.env`, so it mu
 | Variable               | What it sets                                   | Values                                              | If not set                       |
 | ---------------------- | ---------------------------------------------- | --------------------------------------------------- | -------------------------------- |
 
-| `TEST_APP_URL`         | The app's address, which `page.goto('/')` uses | A full URL, like `http://localhost:3001/`           | `page.goto('/')` doesn't work    |
+| `TEST_APP_URL`         | The app's address, which `page.goto('/')` uses | A full URL, like `http://localhost:3002/`           | `page.goto('/')` doesn't work    |
 | `TEST_BROWSER`         | The browser to run in                          | `chromium`, `firefox`, `webkit`, `msedge`, `chrome` | "No tests found"                 |
 | `TEST_PARALLEL`        | Whether tests in the same file run at one time | `true` turns it on; anything else is off            | Off                              |
 | `TEST_RETRIES`         | How many times a failing test is retried       | A whole number                                      | `0`                              |
@@ -113,7 +112,7 @@ A variable set in the shell overrides `.env`. A pipeline has no `.env`, so it mu
 
 
 - Each test account signs in with its own client certificate, `<username>.pfx` in
-  `TEST_CERTIFICATE_FOLDER`, such as `admin1.pfx`. Super Catalog's tests use admin1,
+  `TEST_CERTIFICATE_FOLDER`, such as `admin1.pfx`. Super Portal's tests use admin1,
   standard1 and standard2. The browser presents the certificate to `TEST_KEYCLOAK_URL` and to no other
   site. Keycloak's own HTTPS certificate comes from the local test CA, so the package's config sets
   `ignoreHTTPSErrors`.
@@ -192,7 +191,7 @@ the navbar, alerts, wizards and dialogs. The base page gives each one:
 - `takeScreenshot(name)`: a full-page screenshot, added to the test's report under that name. It only
   works while a test is running.
 
-Page objects go in the `pages` folder. For example, `pages/products.page.ts` is the Products page. Parts that appear on many
+Page objects go in the `pages` folder. For example, `pages/approvals.page.ts` is the Approvals page. Parts that appear on many
 pages, such as the menu, a dialog or a wizard, are component classes in the same folder. `fixtures.ts` lists every page and component a user has.
 
 ### What goes in a page object
@@ -202,32 +201,26 @@ check shows up in the test and its report. Each line names the user first:
 `<user>.<pageObject>.<locator>.<playwrightMethod>`.
 
 ```ts
-await adminUser.navbarPage.productsLink.click();
-await adminUser.productsPage.newProductLink.click();
-await adminUser.productFormPage.nameInput.fill(testProduct.name);
-await adminUser.productFormPage.createButton.click();
+await standardUser.navbarPage.newRequestLink.click();
+await standardUser.newRequestPage.requestSoftwareButton.click();
+await standardUser.softwareWizard.nextButton.click();
 ```
 
-- **Locators are properties**: buttons, fields, headings, and fixed sets of values such as a product's
-  `priceValue` or a request's `statusValue`.
+- **Locators are properties**: buttons, fields, headings, and fixed sets of values such as a request's `statusValue`.
 - **Location strategies belong in page objects, not tests.** `getByRole`, `getByLabel`, `getByText`,
   `filter`, `first()` and the like are written in the page object, and the test only names the
   locator. Anything that's the same on every run gets a property of its own, even one of a set: each
   radio button (`highPriorityRadio`, `urgentPriorityRadio`), each Review step section
-  (`softwareReviewRegion`), each fixed message (`settingsSavedAlert`), the first row
-  (`firstProductRow`).
+  (`softwareReviewRegion`), each fixed message (`settingsSavedAlert`).
 - **Pages are opened from the navbar**, the way a person moves around the app:
-  `await adminUser.navbarPage.productsLink.click()`. The `NavbarPage` has a property for every link in
-  its menu. A page the menu doesn't link to is opened from the page that does: the New product form from
-  Products, and a request's page from its number on My requests or Approvals. Page objects have no `path`.
-  `page.goto` is only for a plan step that goes to an address, such as "Go to the address /products/new.",
+  `await adminUser.navbarPage.approvalsLink.click()`. The `NavbarPage` has a property for every link in
+  its menu. A page the menu doesn't link to is opened from the page that does: a request's page from its number on My requests or Approvals. Page objects have no `path`.
+  `page.goto` is only for a plan step that goes to an address, such as "Go to the address /all-requests.",
   and for the signed-out user's first visit.
 - **A dialog that's still open blocks the navbar.** A submitted request wizard stays open until it's
   closed, so the plan selects Done before the user moves on.
 - **Methods only for dynamic tables and lists**: rows that come and go, found by a value a test
-  creates or loops over, such as `adminUser.productsPage.productRow(sku)`,
-  `adminUser.approvalsPage.approveButton(requestNumber)` or
-  `adminUser.categoriesPage.productCountLink(categoryName)`.
+  creates or loops over, such as `adminUser.approvalsPage.approveButton(requestNumber)`.
 - **Lookup methods never read the page**: they build a locator and return it, so they're never
   `async`. A method that read the page first, such as finding a column's position from its headings,
   would fix what it read into the locator, and Playwright's retrying couldn't correct it.
@@ -236,9 +229,9 @@ await adminUser.productFormPage.createButton.click();
 - **No nested page objects**: a page object holds locators, never another page object or component.
   Wizards and dialogs sit beside the pages on each user, named for what they're for:
   `adminUser.announcementWizard.titleInput`, `adminUser.rejectDialog.confirmButton` or
-  `adminUser.deleteProductDialog.confirmButton`. Only one dialog is open at a time, so a dialog titled
-  with a name or number, such as "Edit Electronics" or "Reject REQ-1016", matches whichever is open:
-  `adminUser.editCategoryDialog`. In the same way, `standardUser.requestWizard` is whichever request wizard is
+  `adminUser.deleteAnnouncementDialog.confirmButton`. Only one dialog is open at a time, so a dialog titled
+  with a name or number, such as "Reject REQ-1016", matches whichever is open:
+  `adminUser.rejectDialog`. In the same way, `standardUser.requestWizard` is whichever request wizard is
   open, for the steps the plan writes the same way for all three, such as "Select View request.".
 - **One class per file**: every page object, dialog, wizard or other component has a file of its own,
   named after it and ending in what it is: `home.page.ts` for a page, `announcement.wizard.ts` for a
@@ -248,9 +241,7 @@ await adminUser.productFormPage.createButton.click();
   ``toContainText(`Approved ${requestNumber}.`)`` on `adminUser.alertsPage.newestAlertMessage`.
   Playwright keeps retrying, and a failure shows the message that appeared instead. New messages
   stack at the end, so `newestAlertMessage` is right whenever the check comes straight after the
-  action that shows the message. Rows found by the test's data, such as a new product's Updated
-  entries in the activity log, come from a lookup method, `updatedEntryRows(itemName)`, and the test
-  checks that one of them has the expected text: `toContainText(['Price: 19.99 → 24.50; …'])`.
+  action that shows the message. 
   Page objects never return true or false.
 - **A table cell is found by its column's heading, not its position.** All requests lets people hide
   and reorder its columns, so `allRequestsPage.statusCell(requestNumber, requesterName)` is the cell
@@ -304,15 +295,9 @@ await adminUser.productFormPage.createButton.click();
 The base page's three methods are the team's agreed exception.
 
 Helpers outside page objects are only for tricks and test data, such as the `test-data.ts` files, which
-make unique names, SKUs, dates and products.
+make unique names, dates and announcements.
 
-To check a download, start waiting for it before the click that starts it:
 
-```ts
-const downloadPromise = standardUser.page.waitForEvent('download');
-await standardUser.productsPage.exportCsvButton.click();
-const csvDownload = await downloadPromise;
-```
 
 ## Signing in
 
@@ -334,7 +319,7 @@ When('the admin user selects Approve for the request, enters the note, and selec
 ```
 
 Each user gets a fresh browser context of their own, with their account's certificate and every page
-object for the app on it. A signed-in user's browser opens on the app's home page, the Dashboard, so the navbar is there from the first step. The signed-out user's browser has the standard
+object for the app on it. A signed-in user's browser opens on the app's home page, Home, so the navbar is there from the first step. The signed-out user's browser has the standard
 account's certificate and starts on a blank page so the sign-in scenario controls the first visit.
 Each also has their `page` and their `account` (such as `adminUser.account.name`). Playwright only opens browsers for the users a test asks for, and the
 trace shows every user's page.

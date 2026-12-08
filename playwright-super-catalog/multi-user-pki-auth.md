@@ -1,6 +1,6 @@
 # Multiple users with PKI Keycloak
 
-How `charlie-playwright` signs in several users at once when the apps sit behind `oauth2-proxy` and a
+How `playwright-super-catalog` signs in several users at once when the apps sit behind `oauth2-proxy` and a
 certificate-only Keycloak, why it works this way, and when to change it.
 
 ## The design
@@ -25,7 +25,7 @@ certificate-only: it reads the client certificate, takes the username from its C
 the browser straight back, with no form and no confirmation page (the realm turns off the
 confirmation page Keycloak shows by default).
 
-Sign-in lives in the test package, `@super-apps/test-package`, built in `package-playwright` (see the README's
+Sign-in lives in the test package, `@super-apps/test-package`, built in `playwright-package` (see the README's
 "The test package"). Each
 user fixture in the app's `fixtures.ts` is made by the package's fixture builder, `signedInUserFixture()`,
 from what only the app knows: the account, its certificate (`certificate(username)`), the app's page
