@@ -47,8 +47,10 @@ with Playwright's own test runner.
 - **A step asks only for the user its text names.** Playwright opens a browser for every user a step asks for, so a
   Then step that asked for a different user would check that user's empty page.
 - **Checks keep their messages**: the plan's expected result, word for word, inside `expect(`.
-- **Test data a scenario needs from the start is a fixture**, such as `testProduct`, `testCategory` or
-  `testAnnouncement`. Every step in a scenario that asks for one gets the same one.
+- **Test data a scenario needs from the start is a fixture**, such as `testProduct` or `testCategory`. Every step in
+  a scenario that asks for one gets the same one. In Super Portal, test data for one scenario is set up by a Given
+  step instead, which keeps it in `scenarioContext`: SP-009's "Given the admin user has the announcement in the test
+  data" keeps it in `scenarioContext.testAnnouncement`.
 - **A value one step makes for a later step goes in `scenarioContext`**, which starts empty in each scenario. In
   SC-004, the When step that selects Export CSV keeps the download in `scenarioContext.csvDownload`, and the Then
   steps check its name and rows. In Super Portal, the step that checks a new request's number keeps it in
@@ -56,8 +58,8 @@ with Playwright's own test runner.
 - **Brackets and slashes are escaped in a step definition's text**, because Cucumber expressions use `(` and `)`
   for optional text and `/` for alternatives. The feature says `the next-page arrow (›)` and the step definition
   says `'… the next-page arrow \\(›\\)'`.
-- **The ID tag adds the plan's annotation**: a scenario tagged `@SC-002` or `@SP-006` gets a "Manual test plan"
-  annotation with the plan's name, its version and the case's ID.
+- **The ID tag links a scenario to its case**: a scenario tagged `@SC-002` or `@SP-006` shows that tag in the
+  HTML report, and `--grep @SP-006` runs just that case.
 
 Playwright runs specs that bddgen generates from the features, so generate them before each run. `npm test` does
 both, and passes anything after `--` to `playwright test`:

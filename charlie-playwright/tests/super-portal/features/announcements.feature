@@ -2,6 +2,7 @@ Feature: Announcements
 
   @regression @SP-009
   Scenario: SP-009 Schedule an announcement for standard users
+    Given the admin user has the announcement in the test data
     When the admin user opens Announcements and selects New announcement
     Then the admin user sees that the New announcement wizard opens at "Step 1 of 4"
     When the admin user selects Next without entering anything

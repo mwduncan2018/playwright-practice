@@ -2,7 +2,6 @@ import { expect, type Page } from '@playwright/test';
 import { createBdd, test as base } from 'playwright-bdd';
 
 import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
-import { TestPlan } from './support/test-plan';
 import type { SignedInUser } from './support/types/signed-in-user';
 import type { SignedOutUser } from './support/types/signed-out-user';
 import { UserSignIn } from './support/user-sign-in';
@@ -23,7 +22,7 @@ import { NewRequestPage } from './pages/new-request.page';
 import { RequestPage } from './pages/request.page';
 import { RequestWizard } from './pages/request.wizard';
 import { SettingsPage } from './pages/settings.page';
-import { newTestAnnouncement, type TestAnnouncement } from './test-data';
+import type { TestAnnouncement } from './test-data';
 
 function createPortalPages(page: Page) {
   return {
@@ -59,18 +58,15 @@ type PortalPages = ReturnType<typeof createPortalPages>;
 
 interface PortalScenarioContext {
   requestNumber: string;
+  testAnnouncement: TestAnnouncement;
 }
-
-const testPlan = new TestPlan('Super Portal Manual Test Plan', '1.5');
 
 export const test = base.extend<{
   standardUser: SignedInUser<PortalPages>;
   adminUser: SignedInUser<PortalPages>;
   standardSideUser: SignedInUser<PortalPages>;
   signedOutUser: SignedOutUser<PortalPages>;
-  testAnnouncement: TestAnnouncement;
   scenarioContext: PortalScenarioContext;
-  testPlanAnnotation: void;
 }>({
   standardUser: async ({ browser, baseURL }, use) => {
     await UserSignIn.openAs(browser, baseURL, createPortalPages, 'standard', true, UserSignIn.signedIn<PortalPages>('standard'), use);
@@ -91,22 +87,9 @@ export const test = base.extend<{
     await UserSignIn.openAs(browser, baseURL, createPortalPages, 'standard', false, UserSignIn.signedOut<PortalPages>(), use);
   },
 
-  testAnnouncement: async ({}, use) => {
-    await use(newTestAnnouncement());
-  },
-
   scenarioContext: async ({}, use) => {
     await use({} as PortalScenarioContext);
   },
-
-  testPlanAnnotation: [
-    async ({}, use, testInfo) => {
-      const caseTag = testInfo.tags.find((tag) => /^@SP-\d{3}$/.test(tag));
-      if (caseTag) testInfo.annotations.push(testPlan.annotation(caseTag.slice(1)));
-      await use();
-    },
-    { auto: true },
-  ],
 });
 
 export const { Given, When, Then } = createBdd(test);

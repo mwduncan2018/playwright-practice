@@ -2,7 +2,6 @@ import { type Download, expect, type Page } from '@playwright/test';
 import { createBdd, test as base } from 'playwright-bdd';
 
 import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
-import { TestPlan } from './support/test-plan';
 import type { SignedInUser } from './support/types/signed-in-user';
 import type { SignedOutUser } from './support/types/signed-out-user';
 import { UserSignIn } from './support/user-sign-in';
@@ -45,8 +44,6 @@ interface CatalogScenarioContext {
   csvDownload: Download;
 }
 
-const testPlan = new TestPlan('Super Catalog Manual Test Plan', '1.3');
-
 export const test = base.extend<{
   standardUser: SignedInUser<CatalogPages>;
   adminUser: SignedInUser<CatalogPages>;
@@ -55,7 +52,6 @@ export const test = base.extend<{
   testProduct: TestProduct;
   testCategory: TestCategory;
   scenarioContext: CatalogScenarioContext;
-  testPlanAnnotation: void;
 }>({
   standardUser: async ({ browser, baseURL }, use) => {
     await UserSignIn.openAs(browser, baseURL, createCatalogPages, 'standard', true, UserSignIn.signedIn<CatalogPages>('standard'), use);
@@ -87,15 +83,6 @@ export const test = base.extend<{
   scenarioContext: async ({}, use) => {
     await use({} as CatalogScenarioContext);
   },
-
-  testPlanAnnotation: [
-    async ({}, use, testInfo) => {
-      const caseTag = testInfo.tags.find((tag) => /^@SC-\d{3}$/.test(tag));
-      if (caseTag) testInfo.annotations.push(testPlan.annotation(caseTag.slice(1)));
-      await use();
-    },
-    { auto: true },
-  ],
 });
 
 export const { Given, When, Then } = createBdd(test);
