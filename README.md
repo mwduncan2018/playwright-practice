@@ -60,8 +60,9 @@ the container is created.
 
 ### Users
 
-Both apps share these users. None has a password: each signs in with their own certificate,
-`pki/certs/<username>.pfx`, whose common name is the username.
+Both apps share these users. None has a password: each signs in with their own certificate, whose
+common name is the username. Docker makes them in the git-ignored `pki/certs`, and each test repo
+commits encrypted copies of the ones it uses in its `certs/` folder.
 
 | Username | Name | Role |
 | --- | --- | --- |
@@ -117,6 +118,7 @@ about sign-in in `localStorage`. Where they differ, or guess, it's listed here.
 | One session cookie per app | Two, `_oauth2_proxy_0` and `_oauth2_proxy_1`: a test that deletes the session cookie by name needs both |
 | The apps use plain HTTP, so their cookie isn't `Secure` | Not checked |
 | `localStorage` is empty, apart from an admin's column choices in Super Portal | UI preferences (theme, animations) |
+| Docker makes the certificates in `pki/certs`, and each test repo commits copies of the ones it uses | They're issued to you, and each repo commits the encrypted ones its accounts use |
 
 | Guessed here, not checked at work | If work differs |
 | --- | --- |

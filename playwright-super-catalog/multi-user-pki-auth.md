@@ -51,7 +51,7 @@ scenario signs in only the users its steps ask for, and all of them before its f
 ## Users and accounts
 
 The accounts are in `ACCOUNTS` in `support/accounts.ts`. Each one's `.pfx` is in
-`TEST_CERTIFICATE_FOLDER`, named after its username.
+`TEST_CERTIFICATE_FOLDER`, which is `certs/` in this repo, named after its username.
 
 | Fixture            | Account key     | Username    | Use it for                                                       |
 | ------------------ | --------------- | ----------- | ---------------------------------------------------------------- |
@@ -126,9 +126,9 @@ if one of these turns up at work:
 
 ## Certificates, traces and reports
 
-- Certificates and passphrases stay out of the repo: `TEST_CERTIFICATE_FOLDER` and
-  `TEST_CERTIFICATE_PASSPHRASE` come from `.env` locally, and from masked variables and files in a
-  pipeline. The passphrase is only passed to the browser context, never typed into a page.
+- Certificates are in the repo, encrypted, and other environments' passphrases never are: the `.pfx`
+  files are committed in `certs/`, and `TEST_CERTIFICATE_PASSPHRASE` comes from `.env` locally, and from a
+  masked variable in a pipeline. Only the local Docker environment's passphrase is in `.env.example`. The passphrase is only passed to the browser context, never typed into a page.
 - A trace records each signed-in user's access token in its network requests, and their sign-in
   cookies: the app's `oauth2-proxy` cookie, and Keycloak's own, which signs in as that user to every
   app in the realm without the certificate. Closing the browser doesn't sign out, so the cookies keep

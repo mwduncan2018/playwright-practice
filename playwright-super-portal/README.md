@@ -107,7 +107,7 @@ A variable set in the shell overrides `.env`. A pipeline has no `.env`, so it mu
 | `TEST_TRACE`           | When a test's trace is recorded and kept       | A trace mode, listed in `.env.example`              | `on-first-retry`                 |
 | `TEST_HISTORY_KEEP`    | How many local runs `playwright-history` keeps | A whole number                                      | `20`                             |
 | `TEST_KEYCLOAK_URL`    | Keycloak's address, which asks for certificates | A full URL, like `https://localhost:8443`          | Signing in fails                 |
-| `TEST_CERTIFICATE_FOLDER` | The folder of the accounts' `.pfx` files    | A path from this folder, like `../pki/certs`        | Signing in fails                 |
+| `TEST_CERTIFICATE_FOLDER` | The folder of the accounts' `.pfx` files    | A path from this folder: `certs`                     | Signing in fails                 |
 | `TEST_CERTIFICATE_PASSPHRASE` | The passphrase of the `.pfx` files      | The local one is in `.env.example`                  | Signing in fails                 |
 
 
@@ -119,8 +119,11 @@ A variable set in the shell overrides `.env`. A pipeline has no `.env`, so it mu
 - `msedge` and `chrome` run the Microsoft Edge and Google Chrome installed on the machine. The other
   three are browsers Playwright downloads, which aren't digitally signed, so Windows Smart App Control
   can block them. Where it's turned on, use `msedge` or `chrome`.
-- Keep other environments' certificates and passphrases out of the repo: in `.env` and a folder of
-  your own locally, or in masked pipeline variables and files.
+- The accounts' `.pfx` files are committed in `certs/`, each encrypted with its passphrase. Only the local
+  Docker environment's passphrase is written down, in `.env.example`; any other environment's never goes
+  in the repo: it's in `.env` locally, and a masked variable in a pipeline. The files are copies of
+  the ones the local Docker environment creates in `pki/certs`. If that folder is made again, copy the
+  new files into `certs/` and commit them, as you would renewed certificates at work.
 - No test types a secret: the passphrase is only passed to the browser context, never typed into a
   page. A trace still records each signed-in user's access token, in `/api/me`'s response and each
   API call's `Authorization` header, and their sign-in cookies: the app's `oauth2-proxy` cookie, and

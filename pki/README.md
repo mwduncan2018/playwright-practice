@@ -7,7 +7,8 @@ This folder makes the certificates for the local Docker environment.
 - The `certificates` service in `docker-compose.yml` runs it before Keycloak starts, on every
   `docker compose up`. It only creates files that are missing, so the certificates stay the same
   between runs.
-- They go in `pki/certs`, which Git ignores.
+- They go in `pki/certs`, which Git ignores. Each test repo commits copies of the ones its accounts use
+  (admin1, standard1 and standard2) in its own `certs/` folder.
 
 | File | What it is |
 | --- | --- |
@@ -23,7 +24,7 @@ The `.pfx` files are protected by the passphrase `super-apps-test`. To use anoth
 The user and Keycloak certificates last 825 days and the CA 10 years. A certificate that expires within
 30 days is made again on the next `docker compose up`. To start again with a new CA and new
 certificates, delete `pki/certs` and run `docker compose up -d --wait`. Any certificate imported into
-Windows then has to be imported again.
+Windows then has to be imported again, and each test repo's copies in `certs/` replaced and committed.
 
 ## How Keycloak uses them
 
@@ -39,7 +40,8 @@ Windows then has to be imported again.
 
 ## Signing in by hand
 
-The Playwright tests read the `.pfx` files directly, so they need nothing installed. To use the apps
+The Playwright tests read their own copies of the `.pfx` files, in each test repo's `certs/` folder, so they
+need nothing installed. To use the apps
 yourself in Edge or Chrome, put the users' certificates into Windows. From the repo root:
 
 ```powershell
