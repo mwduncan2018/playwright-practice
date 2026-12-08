@@ -8,7 +8,7 @@ way a work repo installs the published package.
 
 | Folder in `src/`  | What it holds                                                                                                   |
 | ----------------- | --------------------------------------------------------------------------------------------------------------- |
-| `config/`         | The Playwright config every repo re-exports, driven by the `TEST_*` environment variables                        |
+| `config/`         | `definePlaywrightConfig()`, which makes every repo's Playwright config, driven by the `TEST_*` environment variables |
 | `reporters/`      | The run history reporter, which keeps each local run's report in the repo's `playwright-history`                 |
 | `fixtures/`       | `test` and `expect`, and the fixture builders `signedInUserFixture()`, `signedOutUserFixture()` and `testDataFixture()` |
 | `auth/`           | Certificate sign-in through Keycloak: `certificate()`, `newCertificateContext()`, `signInWithCertificate()` and their errors |
@@ -25,19 +25,24 @@ account, its certificate, the app's page objects and its user menu to `signedInU
 
 ## How a consumer uses it
 
-- `package.json` installs a packed version: `"@super-apps/test-package": "file:../package-playwright/releases/super-apps-test-package-1.0.0.tgz"`.
-- `playwright.config.ts` is two lines:
+- `package.json` installs a packed version: `"@super-apps/test-package": "file:../package-playwright/releases/super-apps-test-package-2.0.0.tgz"`.
+- `playwright.config.ts` is two lines, and passes the repo's own folder:
 
   ```ts
-  import config from '@super-apps/test-package/playwright.config';
+  import { definePlaywrightConfig } from '@super-apps/test-package/playwright.config';
 
-  export default config;
+  export default definePlaywrightConfig(__dirname);
   ```
 
 - The repo has the layout the config expects: `features/*.feature`, `steps/*.steps.ts` and
   `fixtures.ts` at its root, and a `.env` with the `TEST_*` variables (see a consumer's `.env.example`).
-  Paths in the config are the consumer's, from the folder Playwright runs in; only the reporter is
-  the package's own file.
+  Every path in the config, including `TEST_CERTIFICATE_FOLDER`, is worked out from the folder the
+  repo passes in, never from the folder Playwright was started from. That matters because VS Code's
+  Playwright extension starts Playwright from the workspace folder, which can be a parent of the repo.
+  Only the reporter is the package's own file.
+- The package's config file is named `define-playwright-config.ts`, not `playwright.config.ts`, so
+  VS Code's Playwright extension doesn't mistake it for a repo's config: the extension loads every
+  `*playwright*.config.*` file outside `node_modules`.
 
 ## Releasing a version
 

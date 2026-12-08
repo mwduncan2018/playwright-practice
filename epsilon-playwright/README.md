@@ -20,9 +20,11 @@ This repo is a consumer of `@super-apps/test-package`, built in `package-playwri
 It's installed from a packed version, `package-playwright/releases/super-apps-test-package-<version>.tgz`,
 the way a work repo installs the published package, and imported by name, never by a path.
 
-- **`playwright.config.ts` is two lines:** it re-exports the package's config. The package's config sets
-  everything from the environment variables below, and expects this repo's layout: `features/*.feature`,
-  `steps/*.steps.ts` and `fixtures.ts`.
+- **`playwright.config.ts` is two lines:** it calls the package's `definePlaywrightConfig(__dirname)`,
+  passing this repo's folder. The config sets everything from the environment variables below, and
+  expects this repo's layout: `features/*.feature`, `steps/*.steps.ts` and `fixtures.ts`. Its paths come
+  from that folder, not from where Playwright was started, so it works from VS Code's Playwright
+  extension when VS Code has the whole practice repo open.
 - **`fixtures.ts` extends the package's `test`** with this app's users, test data and `scenarioContext`,
   then calls `createBdd(test)` itself, so steps see all of them.
 - **Each user is one line,** made by the package's fixture builder: `adminUser: signedInAs('admin')`.

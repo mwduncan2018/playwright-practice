@@ -9,7 +9,7 @@ export interface Certificate {
 }
 
 export function certificate(username: string): Certificate {
-  const certificateFolder = path.resolve(process.cwd(), requiredVariable('TEST_CERTIFICATE_FOLDER'));
+  const certificateFolder = requiredVariable('TEST_CERTIFICATE_FOLDER');
   return {
     username,
     pfxPath: path.join(certificateFolder, `${username}.pfx`),

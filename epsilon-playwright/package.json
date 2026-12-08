@@ -13,7 +13,7 @@
   "type": "commonjs",
   "devDependencies": {
     "@playwright/test": "^1.65.0",
-    "@super-apps/test-package": "file:../package-playwright/releases/super-apps-test-package-1.0.0.tgz",
+    "@super-apps/test-package": "file:../package-playwright/releases/super-apps-test-package-2.0.0.tgz",
     "@types/node": "^26.6.6",
     "eslint": "^10.15.0",
     "eslint-plugin-playwright": "^2.12.2",

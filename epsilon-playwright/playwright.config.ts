@@ -1,3 +1,3 @@
-import config from '@super-apps/test-package/playwright.config';
+import { definePlaywrightConfig } from '@super-apps/test-package/playwright.config';
 
-export default config;
+export default definePlaywrightConfig(__dirname);
