@@ -17,7 +17,7 @@ import { ProductFormPage } from './pages/product-form.page';
 import { ProductPage } from './pages/product.page';
 import { ProductsPage } from './pages/products.page';
 import { SignedOutPage } from './pages/signed-out.page';
-import { newTestCategory, newTestProduct, type TestCategory, type TestProduct } from './test-data';
+import { newTestProduct, type TestCategory, type TestProduct } from './test-data';
 
 function createCatalogPages(page: Page) {
   return {
@@ -42,6 +42,7 @@ type CatalogPages = ReturnType<typeof createCatalogPages>;
 
 interface CatalogScenarioContext {
   csvDownload: Download;
+  testCategory: TestCategory;
 }
 
 export const test = base.extend<{
@@ -50,7 +51,6 @@ export const test = base.extend<{
   standardSideUser: SignedInUser<CatalogPages>;
   signedOutUser: SignedOutUser<CatalogPages>;
   testProduct: TestProduct;
-  testCategory: TestCategory;
   scenarioContext: CatalogScenarioContext;
 }>({
   standardUser: async ({ browser, baseURL }, use) => {
@@ -74,10 +74,6 @@ export const test = base.extend<{
 
   testProduct: async ({}, use) => {
     await use(newTestProduct());
-  },
-
-  testCategory: async ({}, use) => {
-    await use(newTestCategory());
   },
 
   scenarioContext: async ({}, use) => {

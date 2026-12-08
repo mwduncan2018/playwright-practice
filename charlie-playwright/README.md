@@ -47,10 +47,10 @@ with Playwright's own test runner.
 - **A step asks only for the user its text names.** Playwright opens a browser for every user a step asks for, so a
   Then step that asked for a different user would check that user's empty page.
 - **Checks keep their messages**: the plan's expected result, word for word, inside `expect(`.
-- **Test data a scenario needs from the start is a fixture**, such as `testProduct` or `testCategory`. Every step in
-  a scenario that asks for one gets the same one. In Super Portal, test data for one scenario is set up by a Given
-  step instead, which keeps it in `scenarioContext`: SP-009's "Given the admin user has the announcement in the test
-  data" keeps it in `scenarioContext.testAnnouncement`.
+- **Test data several scenarios need from the start is a fixture**, such as `testProduct`. Every step in a scenario
+  that asks for one gets the same one. Test data for one scenario is set up by a Given step instead, which keeps it
+  in `scenarioContext`: SC-009's "Given the admin user has the category in the test data" keeps it in
+  `scenarioContext.testCategory`, and SP-009's announcement is in `scenarioContext.testAnnouncement`.
 - **A value one step makes for a later step goes in `scenarioContext`**, which starts empty in each scenario. In
   SC-004, the When step that selects Export CSV keeps the download in `scenarioContext.csvDownload`, and the Then
   steps check its name and rows. In Super Portal, the step that checks a new request's number keeps it in

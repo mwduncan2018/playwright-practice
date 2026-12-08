@@ -41,7 +41,7 @@ How Playwright test automation is written in this repo: the test plans, the test
 - **Close what's still open before using the navbar.** A dialog such as a submitted request wizard blocks the rest of the page, so the plan closes it first, as in "submit the request in the test data, then select Done".
 - **Fixed text first:** a step's text is the plan's. A parameter such as `{string}` or `{word}` comes in only when two scenarios need the same step with different values, and no other step's text would match it too.
 - **Escape brackets and slashes** in a step definition's text, because Cucumber expressions use `(` and `)` for optional text and `/` for alternatives. The feature's `the next-page arrow (›)` is `'… the next-page arrow \\(›\\)'` in the step definition.
-- **Test data:** values that are the same on every run, such as an address or a reason, are constants at the top of the step file. Data made fresh for each run is a fixture, such as `testProduct`, so every step in a scenario gets the same one, or, for one scenario's data, a Given step that keeps it in `scenarioContext`, such as SP-009's announcement.
+- **Test data:** values that are the same on every run, such as an address or a reason, are constants at the top of the step file. Data made fresh for each run is a fixture, such as `testProduct`, so every step in a scenario gets the same one, or, for one scenario's data, a Given step that keeps it in `scenarioContext`, such as SC-009's category and SP-009's announcement.
 - **Values for later steps** go in the `scenarioContext` fixture, which starts empty in each scenario. Check that the page shows a value before reading it, because a read waits for the element, not for its text:
 
   <!-- prettier-ignore -->

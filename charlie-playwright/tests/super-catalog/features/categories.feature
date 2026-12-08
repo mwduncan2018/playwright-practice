@@ -2,6 +2,7 @@ Feature: Categories
 
   @regression @SC-009
   Scenario: SC-009 Add, rename and delete a category
+    Given the admin user has the category in the test data
     When the admin user opens Categories and selects New category
     Then the admin user sees that the New category dialog opens
     When the admin user enters the name and selects Save
