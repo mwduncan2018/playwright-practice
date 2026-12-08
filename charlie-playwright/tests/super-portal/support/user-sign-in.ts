@@ -1,112 +1,95 @@
 import { type Browser, type BrowserContext, expect, type Locator, type Page } from '@playwright/test';
 
-import { Accounts } from './accounts';
-import type { Account } from './types/account';
-import type { AccountName } from './types/account-name';
 import { AppSignInErrorPage } from '../pages/app-sign-in-error.page';
-import { CertificateLoadError } from './errors/certificate-load.error';
-import { SignInError } from './errors/sign-in.error';
 import { KeycloakPage } from '../pages/keycloak.page';
 import { OAuth2ProxyPage } from '../pages/oauth2-proxy.page';
-import type { AppPagesWithUserMenu } from './types/app-pages-with-user-menu';
-import type { CreateAppPages } from './types/create-app-pages';
-import type { CreateUser } from './types/create-user';
-import type { PagesEveryUserHas } from './types/pages-every-user-has';
-import type { SignedInUser } from './types/signed-in-user';
-import type { SignedOutUser } from './types/signed-out-user';
-import type { UseUser } from './types/use-user';
+import { type Account, account, type AccountName, certificateFile, clientCertificates } from './accounts';
+import { CertificateLoadError } from './errors/certificate-load.error';
+import { SignInError } from './errors/sign-in.error';
 
-export class UserSignIn {
-  private constructor() {}
+interface PagesEveryUserHas {
+  page: Page;
+  keycloakPage: KeycloakPage;
+}
 
-  public static async openAs<AppPages extends AppPagesWithUserMenu, User>(
-    browser: Browser,
-    baseURL: string | undefined,
-    createAppPages: CreateAppPages<AppPages>,
-    accountName: AccountName,
-    startSignedIn: boolean,
-    createUser: CreateUser<AppPages, User>,
-    use: UseUser<User>,
-  ): Promise<void> {
-    const userAccount: Account = Accounts.account(accountName);
-    const certificatePath: string = Accounts.certificateFile(userAccount.username);
-    let browserContext: BrowserContext;
-    try {
-      browserContext = await browser.newContext({
-        clientCertificates: Accounts.clientCertificates(accountName),
-      });
-    } catch (error: unknown) {
-      throw new CertificateLoadError(accountName, userAccount.username, certificatePath, error);
-    }
+interface AppPagesWithUserMenu {
+  navbarPage: { userMenuButton: Locator };
+}
 
-    const page: Page = await browserContext.newPage();
-    const keycloakPage: KeycloakPage = new KeycloakPage(page);
-    const appSignInErrorPage: AppSignInErrorPage = new AppSignInErrorPage(page);
-    const oauth2ProxyPage: OAuth2ProxyPage = new OAuth2ProxyPage(page);
-    const appPages: AppPages = createAppPages(page);
+export type SignedInUser<AppPages> = AppPages & PagesEveryUserHas & { account: Account };
 
-    if (startSignedIn) {
-      const signedInOrRefused: Locator = appPages.navbarPage.userMenuButton
-        .or(keycloakPage.errorMessageText)
-        .or(appSignInErrorPage.errorMessageText)
-        .or(oauth2ProxyPage.errorHeading);
-      try {
-        await page.goto('/', { timeout: 15_000 });
-        await signedInOrRefused.waitFor({ state: 'visible', timeout: 15_000 });
-      } catch (error: unknown) {
-        throw SignInError.noAnswer(baseURL, userAccount.username, certificatePath, error);
-      }
+export type SignedOutUser<AppPages> = AppPages & PagesEveryUserHas;
 
-      const refusal: string | undefined = await UserSignIn.signInRefusal(keycloakPage, appSignInErrorPage, oauth2ProxyPage, certificatePath);
-      if (refusal) {
-        throw SignInError.refused(baseURL, userAccount.username, refusal);
-      }
+export async function newUserContext(browser: Browser, accountName: AccountName): Promise<BrowserContext> {
+  const { username } = account(accountName);
+  const certificatePath = certificateFile(username);
+  try {
+    return await browser.newContext({ clientCertificates: clientCertificates(accountName) });
+  } catch (error) {
+    throw new CertificateLoadError(accountName, username, certificatePath, error);
+  }
+}
 
-      await expect(appPages.navbarPage.userMenuButton, `Signed in as ${userAccount.name} (${userAccount.username}).`).toContainText(userAccount.name);
-    }
+export async function signIn<AppPages extends AppPagesWithUserMenu>(
+  browserContext: BrowserContext,
+  accountName: AccountName,
+  createAppPages: (page: Page) => AppPages,
+  baseURL: string | undefined,
+): Promise<SignedInUser<AppPages>> {
+  const userAccount = account(accountName);
+  const certificatePath = certificateFile(userAccount.username);
+  const page = await browserContext.newPage();
+  const keycloakPage = new KeycloakPage(page);
+  const appSignInErrorPage = new AppSignInErrorPage(page);
+  const oauth2ProxyPage = new OAuth2ProxyPage(page);
+  const appPages = createAppPages(page);
 
-    await use(createUser(appPages, { page, keycloakPage }));
-    await browserContext.close();
+  const signedInOrRefused = appPages.navbarPage.userMenuButton
+    .or(keycloakPage.errorMessageText)
+    .or(appSignInErrorPage.errorMessageText)
+    .or(oauth2ProxyPage.errorHeading);
+  try {
+    await page.goto('/', { timeout: 15_000 });
+    await signedInOrRefused.waitFor({ state: 'visible', timeout: 15_000 });
+  } catch (error) {
+    throw SignInError.noAnswer(baseURL, userAccount.username, certificatePath, error);
   }
 
-  public static signedIn<AppPages>(accountName: AccountName): CreateUser<AppPages, SignedInUser<AppPages>> {
-    return (appPages: AppPages, pagesEveryUserHas: PagesEveryUserHas): SignedInUser<AppPages> => ({
-      ...appPages,
-      ...pagesEveryUserHas,
-      account: Accounts.account(accountName),
-    });
-  }
+  const refusal = await signInRefusal(keycloakPage, appSignInErrorPage, oauth2ProxyPage, certificatePath);
+  if (refusal) throw SignInError.refused(baseURL, userAccount.username, refusal);
 
-  public static signedOut<AppPages>(): CreateUser<AppPages, SignedOutUser<AppPages>> {
-    return (appPages: AppPages, pagesEveryUserHas: PagesEveryUserHas): SignedOutUser<AppPages> => ({
-      ...appPages,
-      ...pagesEveryUserHas,
-    });
-  }
+  await expect(appPages.navbarPage.userMenuButton, `Signed in as ${userAccount.name} (${userAccount.username}).`).toContainText(userAccount.name);
 
-  private static async signInRefusal(
-    keycloakPage: KeycloakPage,
-    appSignInErrorPage: AppSignInErrorPage,
-    oauth2ProxyPage: OAuth2ProxyPage,
-    certificatePath: string,
-  ): Promise<string | undefined> {
-    if (await keycloakPage.errorMessageText.isVisible()) {
-      const keycloakErrorMessage: string = (await keycloakPage.errorMessageText.innerText().catch((): string => '')).trim();
-      const keycloakRefusal: string = keycloakErrorMessage ? `Keycloak says "${keycloakErrorMessage}"` : 'Keycloak refused sign-in';
-      return `${keycloakRefusal}. Check the certificate ${certificatePath} and TEST_CERTIFICATE_PASSPHRASE.`;
-    }
-    if (await appSignInErrorPage.errorMessageText.isVisible()) {
-      const appErrorMessage: string = (await appSignInErrorPage.errorMessageText.innerText().catch((): string => '')).trim();
-      return `the app says "${appErrorMessage}"`;
-    }
-    if (await oauth2ProxyPage.errorHeading.isVisible()) {
-      const proxyErrorTitle: string = await oauth2ProxyPage.getTabTitle();
-      const proxyErrorDetails: string | undefined = (await oauth2ProxyPage.errorDetailsText.textContent({ timeout: 1_000 }).catch((): string => ''))
-        ?.replace(/\s+/g, ' ')
-        .trim();
-      const proxyErrorReason: string = proxyErrorDetails ? ` and says "${proxyErrorDetails}"` : '';
-      return `oauth2-proxy shows "${proxyErrorTitle}"${proxyErrorReason}. Check oauth2-proxy's log.`;
-    }
-    return undefined;
+  return { ...appPages, page, keycloakPage, account: userAccount };
+}
+
+export async function openSignedOut<AppPages>(browserContext: BrowserContext, createAppPages: (page: Page) => AppPages): Promise<SignedOutUser<AppPages>> {
+  const page = await browserContext.newPage();
+  return { ...createAppPages(page), page, keycloakPage: new KeycloakPage(page) };
+}
+
+async function signInRefusal(
+  keycloakPage: KeycloakPage,
+  appSignInErrorPage: AppSignInErrorPage,
+  oauth2ProxyPage: OAuth2ProxyPage,
+  certificatePath: string,
+): Promise<string | undefined> {
+  if (await keycloakPage.errorMessageText.isVisible()) {
+    const keycloakErrorMessage = (await keycloakPage.errorMessageText.innerText().catch(() => '')).trim();
+    const keycloakRefusal = keycloakErrorMessage ? `Keycloak says "${keycloakErrorMessage}"` : 'Keycloak refused sign-in';
+    return `${keycloakRefusal}. Check the certificate ${certificatePath} and TEST_CERTIFICATE_PASSPHRASE.`;
   }
+  if (await appSignInErrorPage.errorMessageText.isVisible()) {
+    const appErrorMessage = (await appSignInErrorPage.errorMessageText.innerText().catch(() => '')).trim();
+    return `the app says "${appErrorMessage}"`;
+  }
+  if (await oauth2ProxyPage.errorHeading.isVisible()) {
+    const proxyErrorTitle = await oauth2ProxyPage.getTabTitle();
+    const proxyErrorDetails = (await oauth2ProxyPage.errorDetailsText.textContent({ timeout: 1_000 }).catch(() => ''))
+      ?.replace(/\s+/g, ' ')
+      .trim();
+    const proxyErrorReason = proxyErrorDetails ? ` and says "${proxyErrorDetails}"` : '';
+    return `oauth2-proxy shows "${proxyErrorTitle}"${proxyErrorReason}. Check oauth2-proxy's log.`;
+  }
+  return undefined;
 }

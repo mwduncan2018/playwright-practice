@@ -117,9 +117,9 @@ about sign-in in `localStorage`. Where they differ, or guess, it's listed here.
 
 | Guessed here, not checked at work | If work differs |
 | --- | --- |
-| Keycloak's confirmation page ("You will be logged in as …") is turned off; Keycloak shows it by default | `openAs()` needs a step that clicks Continue |
-| oauth2-proxy sends the browser straight to Keycloak, with no "Sign in with" page | `openAs()` needs a step that clicks through it |
-| Only Keycloak's address asks for the certificate | The other address goes in `Accounts.clientCertificates()` in each app's `support/accounts.ts` in `charlie-playwright/tests/` |
+| Keycloak's confirmation page ("You will be logged in as …") is turned off; Keycloak shows it by default | `signIn()` needs a step that clicks Continue |
+| oauth2-proxy sends the browser straight to Keycloak, with no "Sign in with" page | `signIn()` needs a step that clicks through it |
+| Only Keycloak's address asks for the certificate | The other address goes in `clientCertificates()` in each app's `support/accounts.ts` in `charlie-playwright/tests/` |
 | A certificate's common name is the username | `ACCOUNTS` holds work's usernames and names; nothing else changes |
 | oauth2-proxy renews the session after 4 minutes and its cookie lasts 8 hours (its defaults are no renewal and 7 days); Keycloak keeps its defaults: 5-minute access tokens, sessions that end after 30 idle minutes or 10 hours, refresh tokens that can be used more than once | How long a saved or shared session lasts |
 | API calls go to the app's own address with `Authorization: Bearer`, but the back end uses the token the proxy forwards, so a stale or wrong Bearer token has no effect | A page left open past its token's lifetime, or a test that calls the API with an old token, gets 401s |

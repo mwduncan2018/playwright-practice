@@ -25,18 +25,19 @@ certificate-only: it reads the client certificate, takes the username from its C
 the browser straight back, with no form and no confirmation page (the realm turns off the
 confirmation page Keycloak shows by default).
 
-For each user a scenario uses, the user fixture in the app's `fixtures.ts` calls `UserSignIn.openAs()` in the app's `support/user-sign-in.ts`, which:
+Each user fixture in the app's `fixtures.ts` follows Playwright's documented pattern for several
+signed-in roles: it opens a browser context of its own, builds the user, hands it over with `use`, and
+closes the context after the scenario. The helpers are in the app's `support/user-sign-in.ts`:
 
-1. Opens a new browser context with the account's `.pfx`, through Playwright's `clientCertificates`
-   option, for Keycloak's address only (`TEST_KEYCLOAK_URL`).
-2. Opens a page and builds the app's page objects on it.
-3. Goes to `/`. `oauth2-proxy` sends the browser to Keycloak, which reads the certificate and sends it
-   back signed in.
-4. Waits up to 15 seconds for the user menu or an error page: Keycloak's, the app's "couldn't sign
+1. `newUserContext()` opens a new browser context with the account's `.pfx`, through Playwright's
+   `clientCertificates` option, for Keycloak's address only (`TEST_KEYCLOAK_URL`).
+2. `signIn()` opens a page, builds the app's page objects on it, and goes to `/`. `oauth2-proxy`
+   sends the browser to Keycloak, which reads the certificate and sends it back signed in.
+3. It waits up to 15 seconds for the user menu or an error page: Keycloak's, the app's "couldn't sign
    you in" page, or `oauth2-proxy`'s. If sign-in fails, the message names the account and says what
    went wrong: what the error page says, or that neither the app nor Keycloak answered.
-5. Checks that the user menu shows the account's name.
-6. Hands the user to the steps, then closes the context after the scenario.
+4. It checks that the user menu shows the account's name, and returns the user.
+5. The fixture hands the user to the steps with `use`, then closes the context after the scenario.
 
 `signedOutUser` gets the standard account's certificate but doesn't open the app, so a sign-in
 scenario controls the first visit.
@@ -46,7 +47,7 @@ scenario signs in only the users its steps ask for, and all of them before its f
 
 ## Users and accounts
 
-The accounts are in `Accounts.ACCOUNTS` in each app's `support/accounts.ts`. Each one's `.pfx` is in
+The accounts are in `ACCOUNTS` in each app's `support/accounts.ts`. Each one's `.pfx` is in
 `TEST_CERTIFICATE_FOLDER`, named after its username.
 
 | Fixture            | Account key     | Username    | Use it for                                                       |
@@ -105,10 +106,10 @@ Keep the features, steps and user fixtures as they are. Change only the app's `f
   unattended. Ask for certificate files for the test accounts.
 - **A page comes between choosing the certificate and the app:** Keycloak's "You will be logged in
   as …" confirmation, which Keycloak shows unless it's turned off, or an oauth2-proxy "Sign in with"
-  page. Add a step to `openAs()` that clicks through it. Without it, every sign-in waits 15 seconds
+  page. Add a step to `signIn()` that clicks through it. Without it, every sign-in waits 15 seconds
   and fails.
 - **The app's own address asks for the certificate too** (Chrome's certificate dialog names the
-  address that asks): add that origin to `Accounts.clientCertificates()` in the app's `support/accounts.ts`. Playwright
+  address that asks): add that origin to `clientCertificates()` in the app's `support/accounts.ts`. Playwright
   answers a certificate request only for the origins listed there.
 - **A certificate file won't load even with the right passphrase:** older tools export `.pfx` and
   `.p12` files with encryption that current Node no longer reads. Export the file again with AES
@@ -135,7 +136,8 @@ Keep the features, steps and user fixtures as they are. Change only the app's `f
 
 1. Create the user in Keycloak, with a certificate whose Common Name is the username, and put its
    `.pfx` in the certificate folder.
-2. Add the account to `Accounts.ACCOUNTS` in the app's `support/accounts.ts`.
-3. Add the fixture to the app's `fixtures.ts`: its type in `base.extend<{ ... }>`, and a builder that calls `UserSignIn.openAs(...)`.
+2. Add the account to `ACCOUNTS` in the app's `support/accounts.ts`.
+3. Add the fixture to the app's `fixtures.ts`: its type in the `PortalFixtures` or `CatalogFixtures` type, and a builder
+   that calls `newUserContext(...)` and `signIn(...)`, hands the user to `use`, and closes the context.
 4. If the user's own data gets changed by tests, give it a tag check like `@side-account` and a
    project of its own in `playwright.config.ts`.

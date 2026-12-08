@@ -1,10 +1,8 @@
-import { expect, type Page } from '@playwright/test';
+import type { Page } from '@playwright/test';
 import { createBdd, test as base } from 'playwright-bdd';
 
 import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
-import type { SignedInUser } from './support/types/signed-in-user';
-import type { SignedOutUser } from './support/types/signed-out-user';
-import { UserSignIn } from './support/user-sign-in';
+import { newUserContext, openSignedOut, signIn, type SignedInUser, type SignedOutUser } from './support/user-sign-in';
 import { AccessDeniedPage } from './pages/access-denied.page';
 import { AlertsPage } from './pages/alerts.page';
 import { AllRequestsPage } from './pages/all-requests.page';
@@ -61,30 +59,44 @@ interface PortalScenarioContext {
   testAnnouncement: TestAnnouncement;
 }
 
-export const test = base.extend<{
+type PortalFixtures = {
   standardUser: SignedInUser<PortalPages>;
   adminUser: SignedInUser<PortalPages>;
   standardSideUser: SignedInUser<PortalPages>;
   signedOutUser: SignedOutUser<PortalPages>;
   scenarioContext: PortalScenarioContext;
-}>({
+};
+
+export const test = base.extend<PortalFixtures>({
   standardUser: async ({ browser, baseURL }, use) => {
-    await UserSignIn.openAs(browser, baseURL, createPortalPages, 'standard', true, UserSignIn.signedIn<PortalPages>('standard'), use);
+    const browserContext = await newUserContext(browser, 'standard');
+    const standardUser = await signIn(browserContext, 'standard', createPortalPages, baseURL);
+    await use(standardUser);
+    await browserContext.close();
   },
 
   adminUser: async ({ browser, baseURL }, use) => {
-    await UserSignIn.openAs(browser, baseURL, createPortalPages, 'admin', true, UserSignIn.signedIn<PortalPages>('admin'), use);
+    const browserContext = await newUserContext(browser, 'admin');
+    const adminUser = await signIn(browserContext, 'admin', createPortalPages, baseURL);
+    await use(adminUser);
+    await browserContext.close();
   },
 
   standardSideUser: async ({ browser, baseURL }, use, testInfo) => {
     if (!testInfo.tags.includes('@side-account')) {
       throw new SideAccountTagMissingError();
     }
-    await UserSignIn.openAs(browser, baseURL, createPortalPages, 'standard-side', true, UserSignIn.signedIn<PortalPages>('standard-side'), use);
+    const browserContext = await newUserContext(browser, 'standard-side');
+    const standardSideUser = await signIn(browserContext, 'standard-side', createPortalPages, baseURL);
+    await use(standardSideUser);
+    await browserContext.close();
   },
 
-  signedOutUser: async ({ browser, baseURL }, use) => {
-    await UserSignIn.openAs(browser, baseURL, createPortalPages, 'standard', false, UserSignIn.signedOut<PortalPages>(), use);
+  signedOutUser: async ({ browser }, use) => {
+    const browserContext = await newUserContext(browser, 'standard');
+    const signedOutUser = await openSignedOut(browserContext, createPortalPages);
+    await use(signedOutUser);
+    await browserContext.close();
   },
 
   scenarioContext: async ({}, use) => {
@@ -94,4 +106,4 @@ export const test = base.extend<{
 
 export const { Given, When, Then } = createBdd(test);
 
-export { expect };
+export { expect } from '@playwright/test';
