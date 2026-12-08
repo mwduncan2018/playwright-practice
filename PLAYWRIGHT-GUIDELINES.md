@@ -2,10 +2,12 @@
 
 How Playwright test automation is written in this repo: the test plans, the tests, the page objects and how the work is done. The tests are Gherkin scenarios, run with [playwright-bdd](https://vitalets.github.io/playwright-bdd/) on Playwright's own test runner. A rule that comes from Playwright's or playwright-bdd's documentation links to it; the rest are this repo's choices.
 
+Each app has a test repo of its own, `playwright-super-catalog` and `playwright-super-portal`, and what both share is in the test package, `playwright-package`. Paths below are from a test repo's root.
+
 ## Test plans
 
 - Every automated test automates a case from the app's manual test plan. Never write a test with no case in the plan. When a new test is needed, write its case into the plan first, then automate it.
-- Plans are Markdown files in the app's test folder (`tests/<app>/<app>-test-plan.md`), so GitHub shows them.
+- Plans are Markdown files at the test repo's root (`<app>-test-plan.md`, such as `super-catalog-test-plan.md`), so GitHub shows them.
 - When a plan changes, bump its version and date.
 - In a plan, escape placeholders such as `<number>` as `\<number>`, or GitHub hides them.
 - **Scenario name:** the case's ID and title. Tag it `@smoke` or `@regression` to match the plan, and with the case's ID, such as `@SP-006`, which the HTML report shows on the test and `--grep @SP-006` can select.
@@ -23,8 +25,8 @@ How Playwright test automation is written in this repo: the test plans, the test
 
 ## Features and step definitions
 
-- **Features** go in `tests/<app>/features`, one for each area of the app, with a scenario for each case. **Step definitions** go in `tests/<app>/steps`, one file per feature, such as `approvals.steps.ts`. A step that several features use lives with the first one.
-- **Playwright style:** steps are `When(...)` and `Then(...)` from the app's `fixtures.ts`, made with `createBdd(test)`, and they get fixtures as their first argument, as in playwright-bdd's [Playwright-style steps](https://vitalets.github.io/playwright-bdd/#/writing-steps/playwright-style). No decorators, and no steps in page objects.
+- **Features** go in `features/`, one for each area of the app, with a scenario for each case. **Step definitions** go in `steps/`, one file per feature, such as `approvals.steps.ts`. A step that several features use lives with the first one.
+- **Playwright style:** steps are `When(...)` and `Then(...)` from the repo's `fixtures.ts`, made with `createBdd(test)`, and they get fixtures as their first argument, as in playwright-bdd's [Playwright-style steps](https://vitalets.github.io/playwright-bdd/#/writing-steps/playwright-style). No decorators, and no steps in page objects.
 - Every statement goes on one line, however long, including the `When(...)` or `Then(...)` declaration. Only callback bodies span lines.
 
   <!-- prettier-ignore -->
@@ -59,7 +61,7 @@ How Playwright test automation is written in this repo: the test plans, the test
   scenarioContext.csvDownload = await downloadPromise;
   ```
 
-- **Generate, then run:** `npm test` runs `bddgen`, which writes a `*.feature.spec.js` beside each feature, then `playwright test`. The generated files are git-ignored and never edited, and `bddgen` deletes every `.spec.js` file in the app's folder before writing them.
+- **Generate, then run:** `npm test` runs `bddgen`, which writes a `*.feature.spec.js` beside each feature, then `playwright test`. The generated files are git-ignored and never edited, and `bddgen` deletes every `.spec.js` file in `features/` before writing them.
 
 ## Assertions
 
@@ -119,10 +121,10 @@ Checks follow Playwright's advice to [use web-first assertions](https://playwrig
 
 ## Page objects
 
-- **Every page object class extends the base page** (`pages/base.page.ts` in each app's test folder), pages and components alike: navbar, alerts, wizards, dialogs.
+- **Every page object class extends the base page,** `BasePage` from `@super-apps/test-package`, pages and components alike: navbar, alerts, wizards, dialogs.
 - **The base page stays small:** `getCurrentUrl()`, `getTabTitle()` and `takeScreenshot(name)`. No wrappers around click, fill or waiting.
 - **One class per file**, named after the class and ending in what it is: `home.page.ts`, `announcement.wizard.ts`, `confirm.dialog.ts`.
-- **Where they live:** page objects go in `tests/<app>/pages`. Each app's `fixtures.ts` puts every page and component on each user.
+- **Where they live:** page objects go in `pages/`. The repo's `fixtures.ts` puts every page and component on each user. The pages every app passes through, `KeycloakPage` and `OAuth2ProxyPage`, are in the package.
 - **Shared parts are their own components,** such as `NavbarPage` for the menu and `AlertsPage` for messages, not an abstract layout base class.
 - **Locators are `readonly` properties** set in the constructor. Every location strategy lives in page objects.
 - **Everything that's the same on every run gets its own property,** whole sets included: each radio button (`lowPriorityRadio` to `urgentPriorityRadio`), each review section, each fixed message (`settingsSavedAlert`), each column checkbox and move button.
@@ -163,31 +165,32 @@ Checks follow Playwright's advice to [use web-first assertions](https://playwrig
 
 ## Users, sign-in and certificates
 
-- **Steps ask for users by name,** as fixtures. Each user has their own browser, with their account's client certificate and every page object on it, plus `page`, `account` and `keycloakPage`. A signed-in user's browser opens on the app's home page, so the navbar is there from the first step. The signed-out user's has the standard account's certificate but hasn't opened the app, and starts empty. See Playwright's [Testing multiple roles with POM fixtures](https://playwright.dev/docs/auth#testing-multiple-roles-with-pom-fixtures).
+- **Steps ask for users by name,** as fixtures. Each user has their own browser, with their account's client certificate and every page object on it, plus `page` and, once signed in, `account`. The package's fixture builders, `signedInUserFixture()` and `signedOutUserFixture()`, own how a user signs in; the repo says who, with its accounts in `support/accounts.ts`. A signed-in user's browser opens on the app's home page, so the navbar is there from the first step. The signed-out user's has the standard account's certificate but hasn't opened the app, and starts empty. See Playwright's [Testing multiple roles with POM fixtures](https://playwright.dev/docs/auth#testing-multiple-roles-with-pom-fixtures).
 - **Sign in for every test, and save nothing.** Each scenario signs in the users it uses, in browser contexts of its own, so every test has its own Keycloak session and no test can expire or sign out another's. No setup project and no saved `storageState`. See [multi-user-pki-auth.md](playwright-super-catalog/multi-user-pki-auth.md) in either test repo.
 - **Shared accounts** (`standardUser`, `adminUser`) run in many tests at once. Those tests never change the user's stored data, such as settings.
 - **A scenario that changes the user's own data** uses `standardSideUser` and is tagged `@side-account`, which runs it on its own. That only holds within one run: when sharding, run the `side-accounts` project as a job of its own, and give every job that runs it against the same environment the same GitLab `resource_group` (a plain name, such as `side-accounts-staging`), so pipelines and browser matrices take turns. GitLab keeps resource groups per project.
 - **Sign in with client certificates, never passwords.** Keycloak is certificate-only. Each browser context gets its account's `.pfx` through Playwright's `clientCertificates` option, for Keycloak's address only (`TEST_KEYCLOAK_URL`). Nothing is typed on Keycloak's pages.
-- **Certificates and passphrases stay out of the repo:** the folder is `TEST_CERTIFICATE_FOLDER` and the passphrase `TEST_CERTIFICATE_PASSPHRASE` (`.env` locally, masked variables and files in a pipeline). The local Docker environment's own test certificates are made by `docker compose up` in the git-ignored `pki/certs`.
+- **Certificates and passphrases stay out of the repo:** the folder is `TEST_CERTIFICATE_FOLDER`, relative to the test repo, and the passphrase `TEST_CERTIFICATE_PASSPHRASE` (`.env` locally, masked variables and files in a pipeline). The local Docker environment's own test certificates are made by `docker compose up` in the git-ignored `pki/certs`.
 - **Failures:** screenshots, traces and Playwright's text copy of the page are all kept. No test types a secret, but a trace records each signed-in user's access token and sign-in cookies, the app's and Keycloak's, and Keycloak's signs in to every app in the realm without the certificate until the session times out, so keep traces and reports out of public places and give pipeline artifacts a short expiry.
 
 ## Test data and parallel runs
 
-- Tests run side by side in one environment. Each scenario creates its own records with unique values, using the `test-data.ts` helpers and the test data fixtures, and checks only those.
+- Tests run side by side in one environment. Each scenario creates its own records with unique values, using the package's `uniqueSuffix()` and `dateFromToday()`, the repo's own `test-data.ts`, and test data fixtures made with the package's `testDataFixture()`, and checks only those.
 - Rely on sample data only where no test changes it. Never check totals that other tests change.
 - Find a test's row by searching or filtering for its unique value, not by paging or position.
 
 ## Configuration
 
 - **Every setting is an environment variable,** kept in `.env` locally. A pipeline sets its own.
-- **One app per run:** `TEST_APP_FOLDER` and `TEST_APP_URL` go together.
+- **The config comes from the package:** each test repo's `playwright.config.ts` is `export default definePlaywrightConfig(__dirname);`. Every path in it is worked out from that folder, never from `process.cwd()`, because VS Code's Playwright extension starts Playwright from the workspace folder.
+- **One app per test repo:** `TEST_APP_URL` is its address.
 - **No named environments** (no `TEST_ENV`): set each app's URL.
 - **Sharding:** keep runs ready to split across machines with Playwright's own `--shard` and blob reports. See Playwright's [Sharding](https://playwright.dev/docs/test-sharding).
 
 ## Formatting and linting
 
 - Prettier with single quotes.
-- Page objects, shared code and the README use a print width of 120.
+- Page objects, the package's code and the READMEs use a print width of 120.
 - Step files use `--print-width 1000 --object-wrap collapse`, so each statement stays on one line. Never re-wrap them at 120. Prettier doesn't format feature files.
 - **Lint with `npm run lint`** in each Playwright folder. It runs typescript-eslint's `no-floating-promises`, which Playwright's [Lint your tests](https://playwright.dev/docs/best-practices#lint-your-tests) recommends, so every Playwright call is awaited. It also runs two rules from `eslint-plugin-playwright`: `missing-playwright-await`, for retrying checks and `test.step`, and `prefer-web-first-assertions`, so no check reads a value from the page.
 
@@ -195,6 +198,7 @@ Checks follow Playwright's advice to [use web-first assertions](https://playwrig
 
 - **"Discuss":** answer with options and a recommendation, then wait. Change no files until there's a go-ahead.
 - **Which framework:** "Playwright" means the three Playwright folders: `playwright-super-catalog` (Super Catalog), `playwright-super-portal` (Super Portal) and `playwright-package`, the test package both install. Their tests became Gherkin scenarios on 2026-11-17 and were split into one repo per app on 2026-12-08; the same day the folders were renamed from `charlie-playwright`, `epsilon-playwright` and `package-playwright`.
+- **Shared code goes in the package; what one app needs stays in its repo.** A package change is a new release: raise its `version`, run `npm run release`, then in each test repo point `package.json` at the new `.tgz`, run `npm install` and run its scenarios.
 - **Git:** branch off `master` before committing. Commit, merge, push and delete the branch only when asked. No pull requests.
 - **`.env`:** don't edit it. The user keeps it.
 - **Example apps:** no deliberate gaps or planted bugs.

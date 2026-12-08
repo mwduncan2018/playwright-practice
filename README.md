@@ -1,7 +1,8 @@
 # Super Apps
 
-A practice repo for Playwright test automation: a test project and two example apps to test, all
-signing in through Keycloak with client certificates (PKI), not passwords.
+A practice repo for Playwright test automation: two example apps that sign in through Keycloak with
+client certificates (PKI), not passwords, a Playwright test repo for each app, and the test package
+both test repos install. The three Playwright folders stand in for separate repos at work.
 
 | Folder | What it holds | Status |
 | --- | --- | --- |
@@ -122,89 +123,12 @@ about sign-in in `localStorage`. Where they differ, or guess, it's listed here.
 | Keycloak's confirmation page ("You will be logged in as …") is turned off; Keycloak shows it by default | `signInWithCertificate()` in `playwright-package` needs a step that clicks Continue |
 | oauth2-proxy sends the browser straight to Keycloak, with no "Sign in with" page | `signInWithCertificate()` in `playwright-package` needs a step that clicks through it |
 | Only Keycloak's address asks for the certificate | The other address goes in `newCertificateContext()` in `playwright-package` |
-| A certificate's common name is the username | `ACCOUNTS` holds work's usernames and names; nothing else changes |
+| A certificate's common name is the username | `ACCOUNTS` in each test repo's `support/accounts.ts` holds work's usernames and names; nothing else changes |
 | oauth2-proxy renews the session after 4 minutes and its cookie lasts 8 hours (its defaults are no renewal and 7 days); Keycloak keeps its defaults: 5-minute access tokens, sessions that end after 30 idle minutes or 10 hours, refresh tokens that can be used more than once | How long a saved or shared session lasts |
 | API calls go to the app's own address with `Authorization: Bearer`, but the back end uses the token the proxy forwards, so a stale or wrong Bearer token has no effect | A page left open past its token's lifetime, or a test that calls the API with an old token, gets 401s |
 | After a 401 a page signs in again by itself; this was made up for these apps | A session problem these apps hide fails the test at work |
 | Signing out ends the Keycloak session behind the scenes and lands on "You're signed out" | A sign-out scenario's steps and checks |
 
-'''
-Creating Gherkin from Manual Test Plan
-	GPT-6.2 Sol
-		-count of times all scenarios were placed in only a single Gherkin file 
-			0
-		-count of tests missed
-			0
-		-count of scenario testing multiple things 
-			0
-		-count of steps doing multiple things
-			0
-		-count of implementation details slightly mentioned
-			0
-		-count of steps that should have used a table
-			0
-		-count of a scenario starting from the end of the previous scenario
-			0
-	GPT-5.6 Luna
-		-count of times all scenarios were placed in only a single Gherkin file 
-			1
-		-count of tests missed
-			1
-		-count of scenario testing multiple things
-			2
-		-count of steps doing multiple things
-			1
-		-count of implementation details slightly mentioned
-			1
-		-count of steps that should have used a table
-			1
-		-count of a scenario starting from the end of the previous scenario
-			2
-Creating Tests from Manual Test Plan
-	GPT-6.2 Sol
-		-count of times page object model not used
-			0
-		-count of times simply checked a dialog for text rather than individual element text
-			0
-		-count of times did not annotate test (@smoke, @regression, etc.)
-			0
-		-count of times did not initialize test data before test
-			0
-		-count of times AI did not reset admin settings at the conclusion of the test
-			0
-	GPT-5.6 Luna
-		-count of times page object model not used
-			1
-		-count of times simply checked a dialog for text rather than individual element text
-			3
-		-count of times did not annotate test (@smoke, @regression, etc.)
-			1
-		-count of times did not initialize test data before test
-			2
-		-count of times AI did not reset admin settings at the conclusion of the test
-			1
-Creating Tests from Gherkin
-	GPT-6.2 Sol
-		-count of times AI asked to use my Google Chrome when it should have used Playwright
-			0
-		-count of times all scenarios were placed in a single feature file 
-			0
-		-count of times it completely wet the bed when refactoring page object methods and step definitions
-			0
-	GPT-5.6 Luna
-		-count of times AI asked to use my Google Chrome when it should have used Playwright
-			1
-		-count of times all scenarios were placed in a single feature file 
-			1
-		-count of times it completely wet the bed when refactoring page object methods and step definitions
-			ALL OF THEM
+## Model comparison
 
-
-CONCLUSION:
-
-GPT-6.2 Sol demonstrates superior zero-shot instruction following compared to GPT-5.6 Luna. The difference in results highlights a gap in model capability, specifically in handling complex, multi-constraint tasks in a single pass.
-
-When processing the manual test plan, the markdown best practices, and the website attributes simultaneously, GPT-5.6 Luna fails to maintain all instructions. It drops secondary constraints, such as scenario independence and single-action steps, while focusing on the primary task of formatting the Gherkin syntax. GPT-6.2 Sol possesses the capability to apply all provided constraints simultaneously without dropping them.
-
-Because your workplace restricts you to GPT-5.6 Luna, you are required to compensate for its lower zero-shot capability. You will need to use the explicit follow-up prompting strategy or break your initial request into smaller, sequential tasks so the model processes fewer constraints at one time.
-'''
+How two AI models did at turning the test plans into Gherkin and tests: see [LUNA-vs-SOL.md](LUNA-vs-SOL.md).
