@@ -1,72 +1,85 @@
 Feature: Request wizards
+  Standard users ask for equipment, software and access through a wizard that checks each step before moving on.
 
   @smoke @SP-001
-  Scenario: SP-001 Request equipment shipped to an address
-    When the standard user opens New request and selects Request equipment
-    Then the standard user sees that the Request equipment wizard opens at "Step 1 of 4"
-    When the standard user selects Next without choosing anything
-    Then the standard user sees that Item says "Choose an item."
-    And the standard user sees that the wizard stays at "Step 1 of 4"
-    When the standard user chooses the item and quantity, then selects Next
-    Then the standard user sees that the Delivery step opens at "Step 2 of 4"
-    When the standard user chooses Ship to an address and selects Next without entering an address
-    Then the standard user sees that Delivery address says "Enter the full delivery address."
-    When the standard user enters the address and selects Next
-    Then the standard user sees that the Priority and reason step opens at "Step 3 of 4"
-    When the standard user chooses the priority, enters the reason, and selects Next
-    Then the standard user sees that the Review step shows the item, quantity, delivery, address, priority and reason
-    When the standard user selects Submit request
-    Then the standard user sees that the wizard says "Request submitted" and shows the new request's number
-    When the standard user selects View request
-    Then the standard user sees that the request's page is titled with its number and "Monitor × 2"
-    And the standard user sees that the status is Submitted
-    And the standard user sees that the page shows the delivery address
+  Scenario: A standard user requests equipment shipped to an address
+    When the standard user requests 2 monitors shipped to an address
+    Then the standard user is told the request was submitted, with its number
+    And the standard user sees the submitted request for 2 monitors, with the delivery address
+
+  @smoke @SP-001
+  Scenario: The review shows every answer before the request is submitted
+    When the standard user fills in an equipment request for 2 monitors shipped to an address
+    Then the standard user sees the item, quantity, delivery, address, priority and reason on the review
 
   @regression @SP-002
-  Scenario: SP-002 Change answers with Back and Edit
-    When the standard user opens New request and selects Request software
-    Then the standard user sees that the Request software wizard opens at "Step 1 of 4"
-    When the standard user chooses Figma and selects Next, then chooses 1 year and 3 seats and selects Next
-    Then the standard user sees that the Priority and reason step opens at "Step 3 of 4"
-    When the standard user selects Back
-    Then the standard user sees that the License step still shows 1 year and 3 seats
-    When the standard user selects Next, enters the reason, and selects Next
-    Then the standard user sees that the Review step shows Figma, 1 year and 3 seats
-    When the standard user selects Edit for Software, chooses Miro, and selects Next until the Review step
-    Then the standard user sees that the Review step shows Miro
-    When the standard user selects Submit request
-    Then the standard user sees that the wizard shows the new request's number
-    When the standard user selects View request
-    Then the standard user sees that the request's page is titled with its number and "Miro (1 year)"
-    And the standard user sees that the page shows 3 seats
+  Scenario: Going back keeps the answers
+    Given the standard user has chosen Figma for 3 seats over 1 year in a software request
+    When the standard user goes back to the license step
+    Then the standard user still sees 1 year and 3 seats chosen
 
-  @regression @SP-003
-  Scenario: SP-003 Administrator access adds a security review
-    When the standard user opens New request and selects Request access
-    Then the standard user sees that the Request access wizard opens at "Step 1 of 3"
-    When the standard user chooses the system and the access level
-    Then the standard user sees that the wizard now says "Step 1 of 4"
-    And the standard user sees that a Security review step is added to the list of steps
-    When the standard user selects Next, then selects Next again without filling in the security review
-    Then the standard user sees that the reason field says "Explain in at least 20 characters why you need administrator access."
-    And the standard user sees that the training box says "Confirm that you've completed security training."
-    When the standard user enters the security reason, checks the security training box, and selects Next
-    Then the standard user sees that the Priority and reason step opens at "Step 3 of 4"
-    When the standard user enters the reason, selects Next, then selects Submit request
-    Then the standard user sees that the wizard says "Request submitted"
-    When the standard user selects View request
-    Then the standard user sees that the request shows access level Administrator
-    And the standard user sees that the request shows security training as Completed
+  @regression @SP-002
+  Scenario: An answer changed from the review shows on the review
+    Given the standard user has reached the review of a software request for Figma, 3 seats over 1 year
+    When the standard user changes the software to Miro from the review
+    Then the standard user sees Miro on the review
 
-  @regression @SP-004
-  Scenario: SP-004 Discard an unfinished request
-    When the standard user opens New request, selects Request equipment, and chooses Laptop in Item
-    Then the standard user sees that Item shows Laptop
-    When the standard user selects Cancel
-    Then the standard user sees that the wizard asks "Discard this request?" and offers Keep editing and Discard
-    When the standard user selects Keep editing
-    Then the standard user sees that the Equipment step is back, with Laptop still chosen
-    When the standard user closes the wizard with its X, then selects Discard
-    Then the standard user sees that the wizard closes
-    When the standard user selects Request equipment again
-    Then the standard user sees that the wizard starts again at "Step 1 of 4" with no item chosen
+  @regression @SP-002
+  Scenario: The submitted request has the changed answer and kept the others
+    Given the standard user has changed a reviewed software request from Figma to Miro, keeping 3 seats over 1 year
+    When the standard user submits the request
+    Then the standard user's request is for Miro over 1 year, with 3 seats
+
+  Rule: Each step checks its answers before moving on
+
+    @smoke @SP-001
+    Scenario: An equipment request needs an item
+      When the standard user moves on from an equipment request's first step without choosing an item
+      Then the standard user is told to choose an item
+      And the standard user stays on the first step
+
+    @smoke @SP-001
+    Scenario: Shipping needs an address
+      Given the standard user has chosen 2 monitors in an equipment request
+      When the standard user chooses shipping to an address without entering one
+      Then the standard user is told to enter the full delivery address
+
+  Rule: Administrator access needs a security review
+
+    @regression @SP-003
+    Scenario: Choosing administrator access adds a security review step
+      When the standard user asks for administrator access to the production database
+      Then the standard user sees a Security review step added, making 4 steps
+
+    @regression @SP-003
+    Scenario: The security review needs a reason and completed training
+      Given the standard user is asking for administrator access to the production database
+      When the standard user moves on from the security review without filling it in
+      Then the standard user is told to explain in at least 20 characters why they need administrator access
+      And the standard user is told to confirm they've completed security training
+
+    @regression @SP-003
+    Scenario: An administrator access request records the security review
+      Given the standard user has filled in an administrator access request, security review included
+      When the standard user submits the request
+      Then the standard user's request is for administrator access, with security training completed
+
+  Rule: An unfinished request is discarded only when the user confirms
+
+    @regression @SP-004
+    Scenario: Cancelling asks before discarding
+      Given the standard user has chosen a laptop in an equipment request
+      When the standard user cancels the unfinished request
+      Then the standard user is asked whether to discard the request
+
+    @regression @SP-004
+    Scenario: Keeping on editing keeps the answers
+      Given the standard user has been asked whether to discard an equipment request for a laptop
+      When the standard user keeps editing
+      Then the standard user still sees the laptop chosen
+
+    @regression @SP-004
+    Scenario: A discarded request starts again empty
+      Given the standard user has discarded an equipment request for a laptop
+      When the standard user starts a new equipment request
+      Then the standard user sees the wizard start again at its first step, with no item chosen

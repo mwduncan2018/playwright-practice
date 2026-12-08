@@ -1,29 +1,37 @@
 import { account } from '../support/accounts';
-import { expect, Then, When } from '../fixtures';
+import { expect, Given, Then, When } from '../fixtures';
 
 When('the signed-out user opens Super Catalog', async ({ signedOutUser }) => {
   await signedOutUser.page.goto('/');
 });
 
-Then('the signed-out user sees that the Dashboard opens and says "Welcome, <name>." with the user\'s name', async ({ signedOutUser }) => {
-  const standardAccount = account('standard');
-  await expect(signedOutUser.dashboardPage.welcomeText, 'The Dashboard opens and says "Welcome, <name>." with the user\'s name.').toHaveText(`Welcome, ${standardAccount.name}.`);
+Then('the signed-out user is welcomed by name on the Dashboard', async ({ signedOutUser }) => {
+  await expect(signedOutUser.dashboardPage.welcomeText, 'The signed-out user is welcomed by name on the Dashboard.').toHaveText(`Welcome, ${account('standard').name}.`);
 });
 
-Then("the signed-out user sees that the user's name is shown at the top right", async ({ signedOutUser }) => {
-  const standardAccount = account('standard');
-  await expect(signedOutUser.navbarPage.userMenuButton, "The user's name is shown at the top right.").toContainText(standardAccount.name);
+Then('the signed-out user sees their name in the menu', async ({ signedOutUser }) => {
+  await expect(signedOutUser.navbarPage.userMenuButton, 'The signed-out user sees their name in the menu.').toContainText(account('standard').name);
 });
 
-When('the signed-out user opens the user menu and selects Sign out', async ({ signedOutUser }) => {
-  await signedOutUser.navbarPage.userMenuButton.click();
-  await signedOutUser.navbarPage.signOutButton.click();
+When('the standard user signs out', async ({ standardUser }) => {
+  await standardUser.navbarPage.userMenuButton.click();
+  await standardUser.navbarPage.signOutButton.click();
 });
 
-Then('the signed-out user sees that the page says "You\'re signed out"', async ({ signedOutUser }) => {
-  await expect(signedOutUser.signedOutPage.heading, 'The page says "You\'re signed out".').toHaveText("You're signed out");
+Then("the standard user is told they're signed out", async ({ standardUser }) => {
+  await expect(standardUser.signedOutPage.heading, "The standard user is told they're signed out.").toHaveText("You're signed out");
 });
 
-When('the signed-out user selects Sign in again', async ({ signedOutUser }) => {
-  await signedOutUser.signedOutPage.signInAgainLink.click();
+Given('the standard user has signed out', async ({ standardUser }) => {
+  await standardUser.navbarPage.userMenuButton.click();
+  await standardUser.navbarPage.signOutButton.click();
+  await expect(standardUser.signedOutPage.heading).toBeVisible();
+});
+
+When('the standard user signs in again', async ({ standardUser }) => {
+  await standardUser.signedOutPage.signInAgainLink.click();
+});
+
+Then('the standard user is welcomed by name on the Dashboard', async ({ standardUser }) => {
+  await expect(standardUser.dashboardPage.welcomeText, 'The standard user is welcomed by name on the Dashboard.').toHaveText(`Welcome, ${standardUser.account.name}.`);
 });

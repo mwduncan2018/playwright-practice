@@ -1,7 +1,7 @@
 # Super Catalog Manual Test Plan
 
 - **Application:** Super Catalog
-- **Version:** 1.6
+- **Version:** 1.7
 - **Date:** 2026-12-08
 - **Automated tests:** playwright-super-catalog
 
@@ -30,7 +30,7 @@ There are no passwords. Each account signs in with its own client certificate, w
 - Where test data says Unique, use a value no other record has, such as one with the date and time in it. The automated tests run side by side in one environment, so no two of them may share a record.
 - Tags: Smoke cases are the short check that runs in every environment, including staging, where only Smoke cases run. Regression cases run in dev, test and locally.
 - Record Pass or Fail for each step. When an expected result doesn't happen, write down what did.
-- The automated tests follow this plan. Each case is a Gherkin scenario in the `features` folder, named with the case's ID and title. Each action is a When line and each expected result a Then line, in the order written here, and each line names the user. Each check carries the expected result's wording.
+- The automated tests follow this plan. Each case becomes one or more Gherkin scenarios in the `features` folder, one for each behavior the case checks, written as GHERKIN_BEST_PRACTICES.md describes and tagged with the case's ID. Together they check every expected result in the case, apart from ones that only confirm a page or step opened along the way.
 
 ## 5. Cases
 

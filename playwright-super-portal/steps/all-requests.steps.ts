@@ -1,36 +1,39 @@
-import { expect, Then, When } from '../fixtures';
+import { approveRequest, submitRequest } from '../support/portal-api';
+import { account } from '../support/accounts';
+import { expect, Given, Then, When } from '../fixtures';
+import { KEYBOARD_REQUEST } from '../test-data';
 
 const defaultColumnNames = ['Number', 'Title', 'Type', 'Requester', 'Priority', 'Status', 'Submitted'];
 const chosenColumnNames = ['Number', 'Title', 'Requester', 'Priority', 'Status', 'Decided by', 'Submitted'];
+const requesterMovedDownColumnNames = ['Number', 'Title', 'Type', 'Priority', 'Status', 'Requester', 'Submitted', 'Decided by'];
 
 When('the admin user opens All requests', async ({ adminUser }) => {
   await adminUser.navbarPage.allRequestsLink.click();
 });
 
-Then("the admin user sees that the table's columns are Number, Title, Type, Requester, Priority, Status and Submitted, in that order", async ({ adminUser }) => {
-  await expect(adminUser.allRequestsPage.columnHeaders, "The table's columns are Number, Title, Type, Requester, Priority, Status and Submitted, in that order.").toHaveText(defaultColumnNames);
+Then('the admin user sees the columns Number, Title, Type, Requester, Priority, Status and Submitted, in that order', async ({ adminUser }) => {
+  await expect(adminUser.allRequestsPage.columnHeaders, 'The admin user sees the columns Number, Title, Type, Requester, Priority, Status and Submitted, in that order.').toHaveText(defaultColumnNames);
 });
 
-When('the admin user selects Columns', async ({ adminUser }) => {
+When('the admin user opens the column choices for All requests', async ({ adminUser }) => {
+  await adminUser.navbarPage.allRequestsLink.click();
   await adminUser.allRequestsPage.columnsButton.click();
 });
 
-Then('the admin user sees that the Choose columns dialog opens', async ({ adminUser }) => {
-  await expect(adminUser.columnsDialog.dialog, 'The Choose columns dialog opens.').toBeVisible();
+Then('the admin user sees Number chosen and locked', async ({ adminUser }) => {
+  await expect(adminUser.columnsDialog.numberColumnCheckbox, 'The admin user sees Number chosen and locked.').toBeChecked();
+  await expect(adminUser.columnsDialog.numberColumnCheckbox, 'The admin user sees Number chosen and locked.').toBeDisabled();
 });
 
-Then("the admin user sees that Number is checked and can't be unchecked", async ({ adminUser }) => {
-  await expect(adminUser.columnsDialog.numberColumnCheckbox, "Number is checked and can't be unchecked.").toBeChecked();
-  await expect(adminUser.columnsDialog.numberColumnCheckbox, "Number is checked and can't be unchecked.").toBeDisabled();
+Then('the admin user sees Needed by, Updated and Decided by not chosen', async ({ adminUser }) => {
+  await expect(adminUser.columnsDialog.neededByColumnCheckbox, 'The admin user sees Needed by, Updated and Decided by not chosen.').not.toBeChecked();
+  await expect(adminUser.columnsDialog.updatedColumnCheckbox, 'The admin user sees Needed by, Updated and Decided by not chosen.').not.toBeChecked();
+  await expect(adminUser.columnsDialog.decidedByColumnCheckbox, 'The admin user sees Needed by, Updated and Decided by not chosen.').not.toBeChecked();
 });
 
-Then("the admin user sees that Needed by, Updated and Decided by aren't checked", async ({ adminUser }) => {
-  await expect(adminUser.columnsDialog.neededByColumnCheckbox, "Needed by, Updated and Decided by aren't checked.").not.toBeChecked();
-  await expect(adminUser.columnsDialog.updatedColumnCheckbox, "Needed by, Updated and Decided by aren't checked.").not.toBeChecked();
-  await expect(adminUser.columnsDialog.decidedByColumnCheckbox, "Needed by, Updated and Decided by aren't checked.").not.toBeChecked();
-});
-
-When('the admin user checks Decided by, unchecks Type, selects the up arrow \\(↑\\) for Decided by three times, and selects Save columns', async ({ adminUser }) => {
+When('the admin user changes the columns to Number, Title, Requester, Priority, Status, Decided by and Submitted', async ({ adminUser }) => {
+  await adminUser.navbarPage.allRequestsLink.click();
+  await adminUser.allRequestsPage.columnsButton.click();
   await adminUser.columnsDialog.decidedByColumnCheckbox.check();
   await adminUser.columnsDialog.typeColumnCheckbox.uncheck();
   await adminUser.columnsDialog.moveDecidedByUpButton.click();
@@ -39,56 +42,44 @@ When('the admin user checks Decided by, unchecks Type, selects the up arrow \\(�
   await adminUser.columnsDialog.saveColumnsButton.click();
 });
 
-Then('the admin user sees that the dialog closes', async ({ adminUser }) => {
-  await expect(adminUser.columnsDialog.dialog, 'The dialog closes.').toBeHidden();
+Then('the admin user sees the columns Number, Title, Requester, Priority, Status, Decided by and Submitted, in that order', async ({ adminUser }) => {
+  await expect(adminUser.allRequestsPage.columnHeaders, 'The admin user sees the columns Number, Title, Requester, Priority, Status, Decided by and Submitted, in that order.').toHaveText(chosenColumnNames);
 });
 
-Then("the admin user sees that the table's columns are Number, Title, Requester, Priority, Status, Decided by and Submitted, in that order", async ({ adminUser }) => {
-  await expect(adminUser.allRequestsPage.columnHeaders, "The table's columns are Number, Title, Requester, Priority, Status, Decided by and Submitted, in that order.").toHaveText(chosenColumnNames);
+Given('the admin user has changed the columns to Number, Title, Requester, Priority, Status, Decided by and Submitted', async ({ adminUser }) => {
+  await adminUser.navbarPage.allRequestsLink.click();
+  await adminUser.allRequestsPage.columnsButton.click();
+  await adminUser.columnsDialog.decidedByColumnCheckbox.check();
+  await adminUser.columnsDialog.typeColumnCheckbox.uncheck();
+  await adminUser.columnsDialog.moveDecidedByUpButton.click();
+  await adminUser.columnsDialog.moveDecidedByUpButton.click();
+  await adminUser.columnsDialog.moveDecidedByUpButton.click();
+  await adminUser.columnsDialog.saveColumnsButton.click();
+  await expect(adminUser.allRequestsPage.columnHeaders).toHaveText(chosenColumnNames);
 });
 
-When('the admin user reloads the page', async ({ adminUser }) => {
+When('the admin user reloads All requests', async ({ adminUser }) => {
   await adminUser.page.reload();
 });
 
-Then("the admin user sees that the table's columns are still Number, Title, Requester, Priority, Status, Decided by and Submitted", async ({ adminUser }) => {
-  await expect(adminUser.allRequestsPage.columnHeaders, "The table's columns are still Number, Title, Requester, Priority, Status, Decided by and Submitted.").toHaveText(chosenColumnNames);
-});
-
-When('the admin user selects Columns, unchecks Decided by, and selects Cancel', async ({ adminUser }) => {
+When('the admin user hides Decided by, then cancels', async ({ adminUser }) => {
   await adminUser.allRequestsPage.columnsButton.click();
   await adminUser.columnsDialog.decidedByColumnCheckbox.uncheck();
   await adminUser.columnsDialog.cancelButton.click();
 });
 
-Then('the admin user sees that Decided by is still shown', async ({ adminUser }) => {
-  await expect(adminUser.allRequestsPage.columnHeaders, 'Decided by is still shown.').toContainText(['Decided by']);
+Then('the admin user still sees the Decided by column', async ({ adminUser }) => {
+  await expect(adminUser.columnsDialog.dialog, 'The admin user still sees the Decided by column.').toBeHidden();
+  await expect(adminUser.allRequestsPage.columnHeaders, 'The admin user still sees the Decided by column.').toContainText(['Decided by']);
 });
 
-When('the admin user selects Columns, selects Reset to default, and selects Save columns', async ({ adminUser }) => {
+When('the admin user resets the columns to the default', async ({ adminUser }) => {
   await adminUser.allRequestsPage.columnsButton.click();
   await adminUser.columnsDialog.resetToDefaultButton.click();
   await adminUser.columnsDialog.saveColumnsButton.click();
 });
 
-Then("the admin user sees that the table's columns are Number, Title, Type, Requester, Priority, Status and Submitted again", async ({ adminUser }) => {
-  await expect(adminUser.allRequestsPage.columnHeaders, "The table's columns are Number, Title, Type, Requester, Priority, Status and Submitted again.").toHaveText(defaultColumnNames);
-});
-
-When('the standard user submits the webcam request in the test data', async ({ standardUser }) => {
-  await standardUser.navbarPage.newRequestLink.click();
-  await standardUser.newRequestPage.requestEquipmentButton.click();
-  await standardUser.equipmentWizard.itemSelect.selectOption('Webcam');
-  await standardUser.equipmentWizard.quantityInput.fill('1');
-  await standardUser.equipmentWizard.nextButton.click();
-  await standardUser.equipmentWizard.deliverToMyDeskRadio.check();
-  await standardUser.equipmentWizard.nextButton.click();
-  await standardUser.equipmentWizard.reasonTextarea.fill("My laptop's camera is too dark for video calls.");
-  await standardUser.equipmentWizard.nextButton.click();
-  await standardUser.equipmentWizard.submitButton.click();
-});
-
-When('the admin user opens All requests, selects Columns, checks Decided by, selects the down arrow \\(↓\\) for Requester twice, and selects Save columns', async ({ adminUser }) => {
+When('the admin user changes the columns to Number, Title, Type, Priority, Status, Requester, Submitted and Decided by', async ({ adminUser }) => {
   await adminUser.navbarPage.allRequestsLink.click();
   await adminUser.allRequestsPage.columnsButton.click();
   await adminUser.columnsDialog.decidedByColumnCheckbox.check();
@@ -97,103 +88,106 @@ When('the admin user opens All requests, selects Columns, checks Decided by, sel
   await adminUser.columnsDialog.saveColumnsButton.click();
 });
 
-Then("the admin user sees that the table's columns are Number, Title, Type, Priority, Status, Requester, Submitted and Decided by, in that order", async ({ adminUser }) => {
-  await expect(adminUser.allRequestsPage.columnHeaders, "The table's columns are Number, Title, Type, Priority, Status, Requester, Submitted and Decided by, in that order.").toHaveText(['Number', 'Title', 'Type', 'Priority', 'Status', 'Requester', 'Submitted', 'Decided by']);
+Then('the admin user sees the columns Number, Title, Type, Priority, Status, Requester, Submitted and Decided by, in that order', async ({ adminUser }) => {
+  await expect(adminUser.allRequestsPage.columnHeaders, 'The admin user sees the columns Number, Title, Type, Priority, Status, Requester, Submitted and Decided by, in that order.').toHaveText(requesterMovedDownColumnNames);
 });
 
-When("the admin user searches for the request's number", async ({ adminUser, scenarioContext }) => {
-  await adminUser.allRequestsPage.searchInput.fill(scenarioContext.requestNumber);
-});
-
-Then('the admin user sees that the request is listed, with the standard user as its requester', async ({ adminUser, standardUser, scenarioContext }) => {
-  await expect(adminUser.allRequestsPage.requestRow(scenarioContext.requestNumber, standardUser.account.name), 'The request is listed, with the standard user as its requester.').toBeVisible();
-});
-
-Then('the admin user sees that its Status is Submitted, and Decided by shows "—"', async ({ adminUser, standardUser, scenarioContext }) => {
-  await expect(adminUser.allRequestsPage.statusCell(scenarioContext.requestNumber, standardUser.account.name), 'Its Status is Submitted, and Decided by shows "—".').toHaveText('Submitted');
-  await expect(adminUser.allRequestsPage.decidedByCell(scenarioContext.requestNumber, standardUser.account.name), 'Its Status is Submitted, and Decided by shows "—".').toHaveText('—');
-});
-
-When('the admin user opens the request, selects Approve, and selects Approve in the dialog', async ({ adminUser, scenarioContext }) => {
-  await adminUser.allRequestsPage.requestNumberLink(scenarioContext.requestNumber).click();
-  await adminUser.requestPage.approveButton.click();
-  await adminUser.approveDialog.confirmButton.click();
-});
-
-Then('the admin user sees that the status is Approved', async ({ adminUser }) => {
-  await expect(adminUser.requestPage.statusValue, 'The status is Approved.').toHaveText('Approved');
-});
-
-When("the admin user opens All requests and searches for the request's number", async ({ adminUser, scenarioContext }) => {
+When('the admin user finds the request in All requests', async ({ adminUser, scenarioContext }) => {
   await adminUser.navbarPage.allRequestsLink.click();
+  await adminUser.allRequestsPage.columnsButton.click();
+  await adminUser.columnsDialog.decidedByColumnCheckbox.check();
+  await adminUser.columnsDialog.saveColumnsButton.click();
   await adminUser.allRequestsPage.searchInput.fill(scenarioContext.requestNumber);
 });
 
-Then("the admin user sees that its Status is Approved, and Decided by shows the admin's name", async ({ adminUser, standardUser, scenarioContext }) => {
-  await expect(adminUser.allRequestsPage.statusCell(scenarioContext.requestNumber, standardUser.account.name), "Its Status is Approved, and Decided by shows the admin's name.").toHaveText('Approved');
-  await expect(adminUser.allRequestsPage.decidedByCell(scenarioContext.requestNumber, standardUser.account.name), "Its Status is Approved, and Decided by shows the admin's name.").toHaveText(adminUser.account.name);
+Then('the admin user sees the request listed, with the standard user as its requester', async ({ adminUser, scenarioContext }) => {
+  await expect(adminUser.allRequestsPage.requestRow(scenarioContext.requestNumber, account('standard').name), 'The admin user sees the request listed, with the standard user as its requester.').toBeVisible();
 });
 
-When('the admin user opens All requests and chooses Standard Four in Requester', async ({ adminUser }) => {
+Then('the admin user sees it Submitted, with no one in Decided by', async ({ adminUser, scenarioContext }) => {
+  await expect(adminUser.allRequestsPage.statusCell(scenarioContext.requestNumber, account('standard').name), 'The admin user sees it Submitted, with no one in Decided by.').toHaveText('Submitted');
+  await expect(adminUser.allRequestsPage.decidedByCell(scenarioContext.requestNumber, account('standard').name), 'The admin user sees it Submitted, with no one in Decided by.').toHaveText('—');
+});
+
+Given("the admin user has approved the standard user's equipment request", async ({ adminUser, standardUser, scenarioContext }) => {
+  scenarioContext.requestNumber = await submitRequest(standardUser.page.request, KEYBOARD_REQUEST);
+  await approveRequest(adminUser.page.request, scenarioContext.requestNumber, '');
+});
+
+Then('the admin user sees it Approved, decided by the admin user', async ({ adminUser, scenarioContext }) => {
+  await expect(adminUser.allRequestsPage.statusCell(scenarioContext.requestNumber, account('standard').name), 'The admin user sees it Approved, decided by the admin user.').toHaveText('Approved');
+  await expect(adminUser.allRequestsPage.decidedByCell(scenarioContext.requestNumber, account('standard').name), 'The admin user sees it Approved, decided by the admin user.').toHaveText(adminUser.account.name);
+});
+
+When("the admin user filters All requests to Standard Four's requests", async ({ adminUser }) => {
   await adminUser.navbarPage.allRequestsLink.click();
   await adminUser.allRequestsPage.requesterSelect.selectOption('Standard Four');
 });
 
-Then('the admin user sees that the page says "Showing 1–10 of 13 requests"', async ({ adminUser }) => {
-  await expect(adminUser.allRequestsPage.summaryText, 'The page says "Showing 1–10 of 13 requests".').toHaveText('Showing 1–10 of 13 requests');
+Then('the admin user sees the first 10 of 13 requests', async ({ adminUser }) => {
+  await expect(adminUser.allRequestsPage.summaryText, 'The admin user sees the first 10 of 13 requests.').toHaveText('Showing 1–10 of 13 requests');
 });
 
-When('the admin user selects the next-page arrow \\(›\\)', async ({ adminUser }) => {
+Given("the admin user has filtered All requests to Standard Four's requests", async ({ adminUser }) => {
+  await adminUser.navbarPage.allRequestsLink.click();
+  await adminUser.allRequestsPage.requesterSelect.selectOption('Standard Four');
+  await expect(adminUser.allRequestsPage.summaryText).toHaveText('Showing 1–10 of 13 requests');
+});
+
+When('the admin user moves to the next page', async ({ adminUser }) => {
   await adminUser.allRequestsPage.nextPageButton.click();
 });
 
-Then('the admin user sees that the page says "Showing 11–13 of 13 requests"', async ({ adminUser }) => {
-  await expect(adminUser.allRequestsPage.summaryText, 'The page says "Showing 11–13 of 13 requests".').toHaveText('Showing 11–13 of 13 requests');
+Then('the admin user sees requests 11 to 13 of 13', async ({ adminUser }) => {
+  await expect(adminUser.allRequestsPage.summaryText, 'The admin user sees requests 11 to 13 of 13.').toHaveText('Showing 11–13 of 13 requests');
 });
 
-Then('the admin user sees that page 2 is marked as the current page', async ({ adminUser }) => {
-  await expect(adminUser.allRequestsPage.currentPageNumber(2), 'Page 2 is marked as the current page.').toBeVisible();
+Then('the admin user sees page 2 marked as the current page', async ({ adminUser }) => {
+  await expect(adminUser.allRequestsPage.currentPageNumber(2), 'The admin user sees page 2 marked as the current page.').toBeVisible();
 });
 
-When('the admin user chooses Submitted in Status', async ({ adminUser }) => {
+When('the admin user narrows them to submitted requests', async ({ adminUser }) => {
   await adminUser.allRequestsPage.statusSelect.selectOption('Submitted');
 });
 
-Then('the admin user sees that the page says "Showing 1–1 of 1 request"', async ({ adminUser }) => {
-  await expect(adminUser.allRequestsPage.summaryText, 'The page says "Showing 1–1 of 1 request".').toHaveText('Showing 1–1 of 1 request');
+Then('the admin user sees only REQ-1098, Customer CRM: Read only', async ({ adminUser }) => {
+  await expect(adminUser.allRequestsPage.summaryText, 'The admin user sees only REQ-1098, Customer CRM: Read only.').toHaveText('Showing 1–1 of 1 request');
+  await expect(adminUser.allRequestsPage.titleCell('REQ-1098', 'Standard Four'), 'The admin user sees only REQ-1098, Customer CRM: Read only.').toHaveText('Customer CRM: Read only');
 });
 
-Then('the admin user sees that the only request listed is REQ-1098, Customer CRM: Read only', async ({ adminUser }) => {
-  await expect(adminUser.allRequestsPage.requestRows, 'The only request listed is REQ-1098, Customer CRM: Read only.').toHaveCount(1);
-  await expect(adminUser.allRequestsPage.titleCell('REQ-1098', 'Standard Four'), 'The only request listed is REQ-1098, Customer CRM: Read only.').toHaveText('Customer CRM: Read only');
+Given("the admin user has filtered All requests to Standard Four's submitted requests", async ({ adminUser }) => {
+  await adminUser.navbarPage.allRequestsLink.click();
+  await adminUser.allRequestsPage.requesterSelect.selectOption('Standard Four');
+  await adminUser.allRequestsPage.statusSelect.selectOption('Submitted');
+  await expect(adminUser.allRequestsPage.summaryText).toHaveText('Showing 1–1 of 1 request');
 });
 
-When('the admin user selects Clear filters', async ({ adminUser }) => {
+When('the admin user clears the filters', async ({ adminUser }) => {
   await adminUser.allRequestsPage.clearFiltersButton.click();
 });
 
-Then('the admin user sees that Requester shows Everyone and Status shows All statuses', async ({ adminUser }) => {
-  await expect(adminUser.allRequestsPage.requesterSelect, 'Requester shows Everyone and Status shows All statuses.').toHaveValue('');
-  await expect(adminUser.allRequestsPage.statusSelect, 'Requester shows Everyone and Status shows All statuses.').toHaveValue('');
+Then('the admin user sees the filters back at Everyone and All statuses', async ({ adminUser }) => {
+  await expect(adminUser.allRequestsPage.requesterSelect, 'The admin user sees the filters back at Everyone and All statuses.').toHaveValue('');
+  await expect(adminUser.allRequestsPage.statusSelect, 'The admin user sees the filters back at Everyone and All statuses.').toHaveValue('');
 });
 
-Then('the admin user sees that the page says "Showing 1–10 of" and the total', async ({ adminUser }) => {
-  await expect(adminUser.allRequestsPage.summaryText, 'The page says "Showing 1–10 of" and the total.').toHaveText(/^Showing 1–10 of \d+ requests$/);
+Then('the admin user sees the first 10 of all the requests', async ({ adminUser }) => {
+  await expect(adminUser.allRequestsPage.summaryText, 'The admin user sees the first 10 of all the requests.').toHaveText(/^Showing 1–10 of \d+ requests$/);
 });
 
-When('the standard user opens Home and looks at the menu at the top of the page', async ({ standardUser }) => {
+When('the standard user opens Home', async ({ standardUser }) => {
   await standardUser.navbarPage.homeLink.click();
 });
 
-Then("the standard user sees that there's no All requests link", async ({ standardUser }) => {
-  await expect(standardUser.navbarPage.userMenuButton).toBeVisible();
-  await expect(standardUser.navbarPage.allRequestsLink, "There's no All requests link.").toHaveCount(0);
+Then("the standard user isn't offered All requests in the menu", async ({ standardUser }) => {
+  await expect(standardUser.navbarPage.userMenuButton, "The standard user isn't offered All requests in the menu.").toBeVisible();
+  await expect(standardUser.navbarPage.allRequestsLink, "The standard user isn't offered All requests in the menu.").toHaveCount(0);
 });
 
 When('the standard user goes to the address \\/all-requests', async ({ standardUser }) => {
   await standardUser.page.goto('/all-requests');
 });
 
-Then('the standard user sees that the page says "You don\'t have access to this page"', async ({ standardUser }) => {
-  await expect(standardUser.accessDeniedPage.heading, 'The page says "You don\'t have access to this page".').toBeVisible();
+Then("the standard user is told they don't have access to the page", async ({ standardUser }) => {
+  await expect(standardUser.accessDeniedPage.heading, "The standard user is told they don't have access to the page.").toBeVisible();
 });

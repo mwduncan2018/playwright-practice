@@ -1,153 +1,116 @@
-import { expect, Then, When } from '../fixtures';
+import { submitRequest } from '../support/portal-api';
+import { account } from '../support/accounts';
+import { expect, Given, Then, When } from '../fixtures';
+import { CUSTOMER_CRM_REQUEST, HEADSET_REQUEST, TABLEAU_REQUEST } from '../test-data';
 
 const approvalNote = 'Approved for this quarter.';
 const rejectionReason = 'Ask your team lead to request access for the whole team.';
 
-When('the standard user submits the Tableau request in the test data', async ({ standardUser }) => {
-  await standardUser.navbarPage.newRequestLink.click();
-  await standardUser.newRequestPage.requestSoftwareButton.click();
-  await standardUser.softwareWizard.softwareSelect.selectOption('Tableau');
-  await standardUser.softwareWizard.nextButton.click();
-  await standardUser.softwareWizard.sixMonthsLicenseRadio.check();
-  await standardUser.softwareWizard.seatsInput.fill('1');
-  await standardUser.softwareWizard.nextButton.click();
-  await standardUser.softwareWizard.reasonTextarea.fill('I build the sales dashboards each quarter.');
-  await standardUser.softwareWizard.nextButton.click();
-  await standardUser.softwareWizard.submitButton.click();
+Given('the standard user has a software request awaiting approval', async ({ standardUser, scenarioContext }) => {
+  scenarioContext.requestNumber = await submitRequest(standardUser.page.request, TABLEAU_REQUEST);
 });
 
-When('the standard user selects Done', async ({ standardUser }) => {
-  await standardUser.requestWizard.doneButton.click();
-});
-
-When('the admin user opens Approvals', async ({ adminUser }) => {
+When('the admin user opens the approvals list', async ({ adminUser }) => {
   await adminUser.navbarPage.approvalsLink.click();
 });
 
-Then('the admin user sees that the request is listed', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.approvalsPage.requestRow(scenarioContext.requestNumber), 'The request is listed.').toBeVisible();
+Then('the admin user sees the request listed', async ({ adminUser, scenarioContext }) => {
+  await expect(adminUser.approvalsPage.requestRow(scenarioContext.requestNumber), 'The admin user sees the request listed.').toBeVisible();
 });
 
-When('the admin user selects Approve for the request, enters the note, and selects Approve', async ({ adminUser, scenarioContext }) => {
+When('the admin user approves the request with a note', async ({ adminUser, scenarioContext }) => {
+  await adminUser.navbarPage.approvalsLink.click();
   await adminUser.approvalsPage.approveButton(scenarioContext.requestNumber).click();
   await adminUser.approveDialog.noteOrReasonTextarea.fill(approvalNote);
   await adminUser.approveDialog.confirmButton.click();
+  await expect(adminUser.approveDialog.dialog).toBeHidden();
 });
 
-Then('the admin user sees that the message "Approved <number>." appears', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.alertsPage.newestAlertMessage, 'The message "Approved <number>." appears.').toContainText(`Approved ${scenarioContext.requestNumber}.`);
+Then('the admin user is told the request was approved', async ({ adminUser, scenarioContext }) => {
+  await expect(adminUser.alertsPage.newestAlertMessage, 'The admin user is told the request was approved.').toContainText(`Approved ${scenarioContext.requestNumber}.`);
 });
 
-Then('the admin user sees that the request is no longer listed', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.approvalsPage.requestRow(scenarioContext.requestNumber), 'The request is no longer listed.').toHaveCount(0);
+Then('the admin user no longer sees the request awaiting approval', async ({ adminUser, scenarioContext }) => {
+  await expect(adminUser.approvalsPage.summaryText, 'The admin user no longer sees the request awaiting approval.').toBeVisible();
+  await expect(adminUser.approvalsPage.requestRow(scenarioContext.requestNumber), 'The admin user no longer sees the request awaiting approval.').toHaveCount(0);
 });
 
-When('the standard user opens the request', async ({ standardUser, scenarioContext }) => {
+Then('the standard user sees the request as Approved', async ({ standardUser, scenarioContext }) => {
   await standardUser.navbarPage.myRequestsLink.click();
   await standardUser.myRequestsPage.searchInput.fill(scenarioContext.requestNumber);
   await standardUser.myRequestsPage.requestNumberLink(scenarioContext.requestNumber).click();
+  await expect(standardUser.requestPage.statusValue, 'The standard user sees the request as Approved.').toHaveText('Approved');
 });
 
-Then('the standard user sees that the page says the admin approved it, with the note', async ({ standardUser, adminUser }) => {
-  await expect(standardUser.requestPage.decisionAlert, 'The page says the admin approved it, with the note.').toContainText(`Approved by ${adminUser.account.name}`);
-  await expect(standardUser.requestPage.decisionAlert, 'The page says the admin approved it, with the note.').toContainText(`Note: ${approvalNote}`);
+Then('the standard user sees who approved it, with the note', async ({ standardUser }) => {
+  await expect(standardUser.requestPage.decisionAlert, 'The standard user sees who approved it, with the note.').toContainText(`Approved by ${account('admin').name}`);
+  await expect(standardUser.requestPage.decisionAlert, 'The standard user sees who approved it, with the note.').toContainText(`Note: ${approvalNote}`);
 });
 
-Then('the standard user sees that the history ends with Approved', async ({ standardUser }) => {
-  await expect(standardUser.requestPage.lastHistoryListItem, 'The history ends with Approved.').toContainText('Approved');
+Then("the standard user sees the approval last in the request's history", async ({ standardUser }) => {
+  await expect(standardUser.requestPage.lastHistoryListItem, "The standard user sees the approval last in the request's history.").toContainText('Approved');
 });
 
-When('the standard user submits the Customer CRM request in the test data', async ({ standardUser }) => {
-  await standardUser.navbarPage.newRequestLink.click();
-  await standardUser.newRequestPage.requestAccessButton.click();
-  await standardUser.accessWizard.systemSelect.selectOption('Customer CRM');
-  await standardUser.accessWizard.readOnlyAccessRadio.check();
-  await standardUser.accessWizard.nextButton.click();
-  await standardUser.accessWizard.reasonTextarea.fill('I need to read customer records for support tickets.');
-  await standardUser.accessWizard.nextButton.click();
-  await standardUser.accessWizard.submitButton.click();
+Given('the standard user has an access request awaiting approval', async ({ standardUser, scenarioContext }) => {
+  scenarioContext.requestNumber = await submitRequest(standardUser.page.request, CUSTOMER_CRM_REQUEST);
 });
 
-When('the admin user opens the request and selects Reject', async ({ adminUser, scenarioContext }) => {
+When('the admin user rejects the request without giving a reason', async ({ adminUser, scenarioContext }) => {
   await adminUser.navbarPage.approvalsLink.click();
   await adminUser.approvalsPage.requestNumberLink(scenarioContext.requestNumber).click();
   await adminUser.requestPage.rejectButton.click();
-});
-
-Then('the admin user sees that a Reject dialog opens for the request', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.rejectDialog.dialog, 'A Reject dialog opens for the request.').toBeVisible();
-  await expect(adminUser.rejectDialog.dialog, 'A Reject dialog opens for the request.').toHaveAccessibleName(`Reject ${scenarioContext.requestNumber}`);
-});
-
-When('the admin user selects Reject without entering a reason', async ({ adminUser }) => {
   await adminUser.rejectDialog.confirmButton.click();
 });
 
-Then('the admin user sees that the dialog says "Tell the requester why, in at least 5 characters."', async ({ adminUser }) => {
-  await expect(adminUser.rejectDialog.dialog, 'The dialog says "Tell the requester why, in at least 5 characters."').toContainText('Tell the requester why, in at least 5 characters.');
+Then('the admin user is told to give the requester a reason of at least 5 characters', async ({ adminUser }) => {
+  await expect(adminUser.rejectDialog.dialog, 'The admin user is told to give the requester a reason of at least 5 characters.').toContainText('Tell the requester why, in at least 5 characters.');
 });
 
-When('the admin user enters the rejection reason and selects Reject', async ({ adminUser }) => {
+When('the admin user rejects the request with a reason', async ({ adminUser, scenarioContext }) => {
+  await adminUser.navbarPage.approvalsLink.click();
+  await adminUser.approvalsPage.requestNumberLink(scenarioContext.requestNumber).click();
+  await adminUser.requestPage.rejectButton.click();
   await adminUser.rejectDialog.noteOrReasonTextarea.fill(rejectionReason);
   await adminUser.rejectDialog.confirmButton.click();
+  await expect(adminUser.rejectDialog.dialog).toBeHidden();
 });
 
-Then('the admin user sees that the message "Rejected <number>." appears', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.alertsPage.newestAlertMessage, 'The message "Rejected <number>." appears.').toContainText(`Rejected ${scenarioContext.requestNumber}.`);
+Then('the admin user is told the request was rejected', async ({ adminUser, scenarioContext }) => {
+  await expect(adminUser.alertsPage.newestAlertMessage, 'The admin user is told the request was rejected.').toContainText(`Rejected ${scenarioContext.requestNumber}.`);
 });
 
-Then('the admin user sees that the status is Rejected, and the page shows the reason', async ({ adminUser }) => {
-  await expect(adminUser.requestPage.statusValue, 'The status is Rejected, and the page shows the reason.').toHaveText('Rejected');
-  await expect(adminUser.requestPage.decisionAlert, 'The status is Rejected, and the page shows the reason.').toContainText(`Reason: ${rejectionReason}`);
+Then('the admin user sees the request as Rejected, with the reason', async ({ adminUser }) => {
+  await expect(adminUser.requestPage.statusValue, 'The admin user sees the request as Rejected, with the reason.').toHaveText('Rejected');
+  await expect(adminUser.requestPage.decisionAlert, 'The admin user sees the request as Rejected, with the reason.').toContainText(`Reason: ${rejectionReason}`);
 });
 
-When('the standard user opens My requests and chooses Rejected in Status', async ({ standardUser }) => {
+Then('the standard user sees the request listed as Rejected among their requests', async ({ standardUser, scenarioContext }) => {
   await standardUser.navbarPage.myRequestsLink.click();
   await standardUser.myRequestsPage.statusSelect.selectOption('Rejected');
+  await expect(standardUser.myRequestsPage.requestRow(scenarioContext.requestNumber), 'The standard user sees the request listed as Rejected among their requests.').toContainText('Rejected');
 });
 
-Then('the standard user sees that the request is listed as Rejected', async ({ standardUser, scenarioContext }) => {
-  await expect(standardUser.myRequestsPage.requestRow(scenarioContext.requestNumber), 'The request is listed as Rejected.').toContainText('Rejected');
+Given('the admin user has a request awaiting approval', async ({ adminUser, scenarioContext }) => {
+  scenarioContext.requestNumber = await submitRequest(adminUser.page.request, HEADSET_REQUEST);
 });
 
-When('the admin user submits the headset request in the test data', async ({ adminUser }) => {
-  await adminUser.navbarPage.newRequestLink.click();
-  await adminUser.newRequestPage.requestEquipmentButton.click();
-  await adminUser.equipmentWizard.itemSelect.selectOption('Headset');
-  await adminUser.equipmentWizard.quantityInput.fill('1');
-  await adminUser.equipmentWizard.nextButton.click();
-  await adminUser.equipmentWizard.pickUpAtTheItDeskRadio.check();
-  await adminUser.equipmentWizard.nextButton.click();
-  await adminUser.equipmentWizard.reasonTextarea.fill("My headset's microphone stopped working.");
-  await adminUser.equipmentWizard.nextButton.click();
-  await adminUser.equipmentWizard.submitButton.click();
+Then("the admin user doesn't see their own request listed", async ({ adminUser, scenarioContext }) => {
+  await expect(adminUser.approvalsPage.summaryText, "The admin user doesn't see their own request listed.").toBeVisible();
+  await expect(adminUser.approvalsPage.requestRow(scenarioContext.requestNumber), "The admin user doesn't see their own request listed.").toHaveCount(0);
 });
 
-Then("the admin user sees that the wizard shows the new request's number", async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.equipmentWizard.newRequestNumberText, "The wizard shows the new request's number.").toHaveText(/^REQ-\d{4,}$/);
-  scenarioContext.requestNumber = (await adminUser.equipmentWizard.newRequestNumberText.innerText()).trim();
-});
-
-When('the admin user selects Done', async ({ adminUser }) => {
-  await adminUser.equipmentWizard.doneButton.click();
-});
-
-Then("the admin user sees that the request isn't listed", async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.approvalsPage.summaryText).toBeVisible();
-  await expect(adminUser.approvalsPage.requestRow(scenarioContext.requestNumber), "The request isn't listed.").toHaveCount(0);
-});
-
-When('the admin user opens the request', async ({ adminUser, scenarioContext }) => {
+When('the admin user opens their own request', async ({ adminUser, scenarioContext }) => {
   await adminUser.navbarPage.myRequestsLink.click();
   await adminUser.myRequestsPage.searchInput.fill(scenarioContext.requestNumber);
   await adminUser.myRequestsPage.requestNumberLink(scenarioContext.requestNumber).click();
 });
 
-Then('the admin user sees that the page says "You can\'t approve or reject your own request. Another admin will decide on it."', async ({ adminUser }) => {
-  await expect(adminUser.requestPage.ownRequestNoticeAlert, 'The page says "You can\'t approve or reject your own request. Another admin will decide on it."').toBeVisible();
+Then('the admin user is told another admin will decide on it', async ({ adminUser }) => {
+  await expect(adminUser.requestPage.ownRequestNoticeAlert, 'The admin user is told another admin will decide on it.').toContainText("You can't approve or reject your own request. Another admin will decide on it.");
 });
 
-Then('the admin user sees that there are no Approve or Reject buttons', async ({ adminUser }) => {
-  await expect(adminUser.requestPage.approveButton, 'There are no Approve or Reject buttons.').toHaveCount(0);
-  await expect(adminUser.requestPage.rejectButton, 'There are no Approve or Reject buttons.').toHaveCount(0);
+Then("the admin user isn't offered Approve or Reject", async ({ adminUser }) => {
+  await expect(adminUser.requestPage.statusValue, "The admin user isn't offered Approve or Reject.").toBeVisible();
+  await expect(adminUser.requestPage.approveButton, "The admin user isn't offered Approve or Reject.").toHaveCount(0);
+  await expect(adminUser.requestPage.rejectButton, "The admin user isn't offered Approve or Reject.").toHaveCount(0);
 });

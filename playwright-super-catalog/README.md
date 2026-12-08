@@ -41,42 +41,45 @@ To take a new version of the package, release it in `playwright-package`, then p
 The tests are written in Gherkin with [playwright-bdd](https://vitalets.github.io/playwright-bdd/), which runs them
 with Playwright's own test runner.
 
-- **Features** are in the `features` folder, such as `features/dashboard.feature`. Each
-  scenario is one case from the plan, named with its ID and title and tagged with its plan tag and its ID, such as
-  `@smoke @SC-002`.
-- **Step definitions** are in the `steps` folder, one file per feature, such as `dashboard.steps.ts`. They
-  import `When`, `Then` and `expect` from `fixtures.ts`, and ask for users by name, the same way a test
-  does: `When('the standard user opens the Dashboard', async ({ standardUser }) => { ... })`. Steps never go in page
-  objects.
-- **Each line comes from the plan and names the user**: the standard user, the admin user, the standard side user
-  or the signed-out user. An action becomes a When line: "Open the Dashboard." is
-  `When the standard user opens the Dashboard`. An expected result becomes a Then or And line that starts with who
-  sees it: "The Suppliers count is 8." is `Then the standard user sees that the Suppliers count is 8`.
-- **Steps keep the plan's fixed text.** A parameter such as `{string}` or `{word}` comes in only when two scenarios
-  need the same step with different values, and the check's message then uses it:
-  `Then('the standard user sees that the status is {word}', …)` checks with the message
-  `` `The status is ${requestStatus}.` ``.
-- **An action in two parts with a result to check between them is two When lines.** The plan's "Select Submit
-  request, then select View request." becomes `When the standard user selects Submit request`, the Then line for the
-  new request's number, and `When the standard user selects View request`.
-- **"Submit the request in the test data" names the request**, because several cases say it about different
-  requests: `When the standard user submits the keyboard request in the test data`.
+- **Features** are in the `features` folder, such as `features/dashboard.feature`, and follow
+  [GHERKIN_BEST_PRACTICES.md](../GHERKIN_BEST_PRACTICES.md): each scenario shows one behavior, so a plan case
+  becomes one or more scenarios. Each is named after its behavior, briefly, and tagged with its case's plan tag and
+  ID, such as `@smoke @SC-002`. Scenarios that illustrate one business rule sit under `Rule:`, such as
+  "Category names are unique".
+- **Step definitions** are in the `steps` folder, one file per feature. They import `Given`, `When`, `Then` and
+  `expect` from `fixtures.ts`, and ask for users by name, the same way a test does:
+  `When('the standard user opens the Dashboard', async ({ standardUser }) => { ... })`. Steps never go in page objects.
+- **Givens are facts, set up through the API**: `Given the admin user has added a product` creates the product
+  with `addProduct()` in `support/catalog-api.ts`, through the admin's own signed-in browser, so it passes the
+  same `oauth2-proxy` sign-in the pages do. A Given goes through the pages only for what the API can't set up,
+  such as a filter on the Products page.
+- **One When per scenario, saying what the user does, not which button they click**:
+  `When the admin user deletes the product`.
+  Moving between pages and clicking controls is the step definition's job, written out there.
+- **Every step names its user**: the standard user, the admin user, the standard side user or the signed-out user.
+  A Given that only makes data names none, such as
+  `Given a category name no other category uses`.
+- **Then steps say what the user observes, and the exact text is in the check**: `Then the admin user is told the
+  SKU is taken` checks for "Another product already uses SKU ELE-1001."
+- **Steps have fixed text.** A parameter such as `{string}` or `{word}` comes in only when two scenarios need the
+  same step with different values, such as a Scenario Outline's rows, and the check's message then uses it:
+  `Then('the standard user sees {string} at {word} first', …)` checks with the message
+  `` `The standard user sees "${productName}" at ${productPrice} first.` ``.
 - **A step asks only for the user its text names.** Playwright opens a browser for every user a step asks for, so a
   Then step that asked for a different user would check that user's empty page.
-- **Checks keep their messages**: the plan's expected result, word for word, inside `expect(`.
+- **Checks keep their messages**: the Then step's text as a sentence, inside `expect(`.
 - **Test data several scenarios need from the start is a fixture**, such as `testProduct`, made with the package's
-  `testDataFixture()`. Every step in a scenario
-  that asks for one gets the same one. Test data for one scenario is set up by a Given step instead, which keeps it
-  in `scenarioContext`: SC-009's "Given the admin user has the category in the test data" keeps it in
-  `scenarioContext.testCategory`.
-- **A value one step makes for a later step goes in `scenarioContext`**, which starts empty in each scenario. In
-  SC-004, the When step that selects Export CSV keeps the download in `scenarioContext.csvDownload`, and the Then
-  steps check its name and rows. 
+  `testDataFixture()`. Every step in a scenario that asks for one gets the same one. Test data for one scenario is
+  made by its Given step, which keeps it in `scenarioContext`: `Given the admin user has added a category` keeps
+  the category in `scenarioContext.testCategory`.
+- **A value one step makes for a later step goes in `scenarioContext`**, which starts empty in each scenario. The
+  When step that exports the products keeps the download in `scenarioContext.csvDownload`, and the Then steps
+  check its name and rows.
 - **Brackets and slashes are escaped in a step definition's text**, because Cucumber expressions use `(` and `)`
-  for optional text and `/` for alternatives. The feature says `the next-page arrow (›)` and the step definition
-  says `'… the next-page arrow \\(›\\)'`.
-- **The ID tag links a scenario to its case**: a scenario tagged `@SC-002` shows that tag in the
-  HTML report, and `--grep @SC-002` runs just that case.
+  for optional text and `/` for alternatives. The feature says `goes to the address /products/new` and the step
+  definition says `'… goes to the address \\/products\\/new'`.
+- **The ID tag links scenarios to their case**: every scenario tagged `@SC-002` shows that tag in the HTML
+  report, and `--grep @SC-002` runs all of that case's scenarios.
 
 Playwright runs specs that bddgen generates from the features, so generate them before each run. `npm test` does
 both, and passes anything after `--` to `playwright test`:
@@ -291,24 +294,18 @@ await adminUser.productFormPage.createButton.click();
   variables say what they hold, such as `testProduct`, `rejectionReason` or `deliveryAddress`.
 - **Assertions keep Playwright's shape**:
   `await expect(adminUser.requestPage.statusValue).toHaveText('Rejected')`.
-- **A check's message is written inside `expect(`**: it's the plan's expected result, word for word,
-  as the second argument:
-  `await expect(adminUser.requestPage.statusValue, 'The status is Approved.').toHaveText('Approved')`.
+- **A check's message is written inside `expect(`**: it's the Then step's text as a sentence, as the second
+  argument:
+  `await expect(adminUser.requestPage.statusValue, 'The admin user sees the request as Rejected, with the reason.').toHaveText('Rejected')`.
   It's never kept in a variable. When several checks share an expected result, each one repeats it.
-- **A value for a later step is checked, then read**: when a later step needs a value, such as a
-  new request's number, the step first checks that the page shows it, then reads it and keeps it in
-  `scenarioContext`. A read such as `innerText()` waits for the element, not for its text.
-
-  <!-- prettier-ignore -->
-  ```ts
-  await expect(standardUser.requestWizard.newRequestNumberText, "The wizard shows the new request's number.").toHaveText(/^REQ-\d{4,}$/);
-  scenarioContext.requestNumber = (await standardUser.requestWizard.newRequestNumberText.innerText()).trim();
-  ```
+- **A value read from the page is checked first**: when a step needs a value the page shows, it first checks that
+  the page shows it, then reads it. A read such as `innerText()` waits for the element, not for its text.
 
 The base page's three methods are the team's agreed exception.
 
-Helpers outside page objects are only for tricks and test data, such as the `test-data.ts` files, which
-make unique names, SKUs, dates and products.
+Helpers outside page objects are only for tricks, test data and setup, such as the `test-data.ts` files, which
+make unique names, SKUs, dates and products, and `support/catalog-api.ts`, which Given steps use to set up
+categories and products through the API.
 
 To check a download, start waiting for it before the click that starts it:
 

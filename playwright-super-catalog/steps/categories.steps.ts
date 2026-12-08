@@ -1,70 +1,74 @@
+import { addCategory } from '../support/catalog-api';
 import { expect, Given, Then, When } from '../fixtures';
 import { newTestCategory } from '../test-data';
 
-Given('the admin user has the category in the test data', async ({ scenarioContext }) => {
+Given('a category name no other category uses', async ({ scenarioContext }) => {
   scenarioContext.testCategory = newTestCategory();
 });
 
-When('the admin user opens Categories and selects New category', async ({ adminUser }) => {
+When('the admin user adds a category with that name', async ({ adminUser, scenarioContext }) => {
   await adminUser.navbarPage.categoriesLink.click();
   await adminUser.categoriesPage.newCategoryButton.click();
-});
-
-Then('the admin user sees that the New category dialog opens', async ({ adminUser }) => {
-  await expect(adminUser.newCategoryDialog.dialog, 'The New category dialog opens.').toBeVisible();
-});
-
-When('the admin user enters the name and selects Save', async ({ adminUser, scenarioContext }) => {
   await adminUser.newCategoryDialog.nameInput.fill(scenarioContext.testCategory.name);
   await adminUser.newCategoryDialog.saveButton.click();
 });
 
-Then('the admin user sees that the message "Created the <name> category." appears', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.alertsPage.newestAlertMessage, 'The message "Created the <name> category." appears.').toContainText(`Created the ${scenarioContext.testCategory.name} category.`);
+Then('the admin user is told the category was created', async ({ adminUser, scenarioContext }) => {
+  await expect(adminUser.alertsPage.newestAlertMessage, 'The admin user is told the category was created.').toContainText(`Created the ${scenarioContext.testCategory.name} category.`);
 });
 
-Then('the admin user sees that the category is listed with 0 products', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.categoriesPage.productCountLink(scenarioContext.testCategory.name), 'The category is listed with 0 products.').toHaveText('0');
+Then('the admin user sees the category listed with 0 products', async ({ adminUser, scenarioContext }) => {
+  await expect(adminUser.categoriesPage.productCountLink(scenarioContext.testCategory.name), 'The admin user sees the category listed with 0 products.').toHaveText('0');
 });
 
-When('the admin user selects Edit for the category, enters the existing name, and selects Save', async ({ adminUser, scenarioContext }) => {
+Given('the admin user has added a category', async ({ adminUser, scenarioContext }) => {
+  scenarioContext.testCategory = newTestCategory();
+  await addCategory(adminUser.page.request, scenarioContext.testCategory.name);
+});
+
+When('the admin user renames the category', async ({ adminUser, scenarioContext }) => {
+  await adminUser.navbarPage.categoriesLink.click();
+  await adminUser.categoriesPage.editButton(scenarioContext.testCategory.name).click();
+  await adminUser.editCategoryDialog.nameInput.fill(scenarioContext.testCategory.newName);
+  await adminUser.editCategoryDialog.saveButton.click();
+});
+
+Then('the admin user sees the category listed under its new name', async ({ adminUser, scenarioContext }) => {
+  await expect(adminUser.categoriesPage.categoryRow(scenarioContext.testCategory.newName), 'The admin user sees the category listed under its new name.').toBeVisible();
+});
+
+When('the admin user renames the category to Electronics', async ({ adminUser, scenarioContext }) => {
+  await adminUser.navbarPage.categoriesLink.click();
   await adminUser.categoriesPage.editButton(scenarioContext.testCategory.name).click();
   await adminUser.editCategoryDialog.nameInput.fill('Electronics');
   await adminUser.editCategoryDialog.saveButton.click();
 });
 
-Then('the admin user sees that the dialog says "A category named Electronics already exists."', async ({ adminUser }) => {
-  await expect(adminUser.editCategoryDialog.dialog, 'The dialog says "A category named Electronics already exists."').toContainText('A category named Electronics already exists.');
+Then('the admin user is told a category named Electronics already exists', async ({ adminUser }) => {
+  await expect(adminUser.editCategoryDialog.dialog, 'The admin user is told a category named Electronics already exists.').toContainText('A category named Electronics already exists.');
 });
 
-When('the admin user enters the new name and selects Save', async ({ adminUser, scenarioContext }) => {
-  await adminUser.editCategoryDialog.nameInput.fill(scenarioContext.testCategory.newName);
-  await adminUser.editCategoryDialog.saveButton.click();
-});
-
-Then('the admin user sees that the category is listed under its new name', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.categoriesPage.categoryRow(scenarioContext.testCategory.newName), 'The category is listed under its new name.').toBeVisible();
-});
-
-When('the admin user selects Delete for Electronics, then selects Delete in the dialog', async ({ adminUser }) => {
+When('the admin user deletes the Electronics category', async ({ adminUser }) => {
+  await adminUser.navbarPage.categoriesLink.click();
   await adminUser.categoriesPage.deleteButton('Electronics').click();
   await adminUser.deleteCategoryDialog.confirmButton.click();
 });
 
-Then('the admin user sees that the dialog says "Electronics has 10 products, so it can\'t be deleted. Move or delete them first."', async ({ adminUser }) => {
-  await expect(adminUser.deleteCategoryDialog.problemAlert, 'The dialog says "Electronics has 10 products, so it can\'t be deleted. Move or delete them first."').toHaveText("Electronics has 10 products, so it can't be deleted. Move or delete them first.");
+Then("the admin user is told Electronics has products, so it can't be deleted", async ({ adminUser }) => {
+  await expect(adminUser.deleteCategoryDialog.problemAlert, "The admin user is told Electronics has products, so it can't be deleted.").toHaveText("Electronics has 10 products, so it can't be deleted. Move or delete them first.");
 });
 
-When('the admin user selects OK, then selects Delete for the renamed category and Delete in the dialog', async ({ adminUser, scenarioContext }) => {
-  await adminUser.deleteCategoryDialog.okButton.click();
-  await adminUser.categoriesPage.deleteButton(scenarioContext.testCategory.newName).click();
+When('the admin user deletes the category', async ({ adminUser, scenarioContext }) => {
+  await adminUser.navbarPage.categoriesLink.click();
+  await adminUser.categoriesPage.deleteButton(scenarioContext.testCategory.name).click();
   await adminUser.deleteCategoryDialog.confirmButton.click();
 });
 
-Then('the admin user sees that the message "Deleted the <new name> category." appears', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.alertsPage.newestAlertMessage, 'The message "Deleted the <new name> category." appears.').toContainText(`Deleted the ${scenarioContext.testCategory.newName} category.`);
+Then('the admin user is told the category was deleted', async ({ adminUser, scenarioContext }) => {
+  await expect(adminUser.alertsPage.newestAlertMessage, 'The admin user is told the category was deleted.').toContainText(`Deleted the ${scenarioContext.testCategory.name} category.`);
 });
 
-Then('the admin user sees that the category is no longer listed', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.categoriesPage.categoryRow(scenarioContext.testCategory.newName), 'The category is no longer listed.').toHaveCount(0);
+Then('the admin user no longer sees the category listed', async ({ adminUser, scenarioContext }) => {
+  await expect(adminUser.categoriesPage.categoryRow('Electronics'), 'The admin user no longer sees the category listed.').toBeVisible();
+  await expect(adminUser.categoriesPage.categoryRow(scenarioContext.testCategory.name), 'The admin user no longer sees the category listed.').toHaveCount(0);
 });

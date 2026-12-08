@@ -6,32 +6,35 @@ Each app has a test repo of its own, `playwright-super-catalog` and `playwright-
 
 ## Test plans
 
-- Every automated test automates a case from the app's manual test plan. Never write a test with no case in the plan. When a new test is needed, write its case into the plan first, then automate it.
+- Every automated scenario traces to a case in the app's manual test plan. Never write a test with no case in the plan. When a new test is needed, write its case into the plan first, then automate it.
 - Plans are Markdown files at the test repo's root (`<app>-test-plan.md`, such as `super-catalog-test-plan.md`), so GitHub shows them.
 - When a plan changes, bump its version and date.
 - In a plan, escape placeholders such as `<number>` as `\<number>`, or GitHub hides them.
-- **Scenario name:** the case's ID and title. Tag it `@smoke` or `@regression` to match the plan, and with the case's ID, such as `@SP-006`, which the HTML report shows on the test and `--grep @SP-006` can select.
-- **Steps:** each action is a When line and each expected result a Then or And line, in the plan's order. Each line names the user, and a Then line starts with "the … user sees that":
-
-  ```gherkin
-  When the standard user selects Next without choosing anything
-  Then the standard user sees that Item says "Choose an item."
-  ```
-
-- **Two-part actions:** an action in two parts with a result to check between them, such as "Select Submit request, then select View request.", is two When lines.
-- **The same words about different requests:** where several cases say "Submit the request in the test data", each line names its request: `When the standard user submits the keyboard request in the test data`.
-- **Check messages:** each check's message is the step's expected result, word for word.
+- **A plan is a procedure; Gherkin isn't.** A case becomes one or more scenarios, one for each behavior it checks, and together they cover every expected result in the case, apart from ones that only confirm a page or step opened along the way. Tag each one `@smoke` or `@regression` to match the plan, and with the case's ID, such as `@SP-006`, which the HTML report shows on the test and `--grep @SP-006` can select.
 - **Smoke and regression:** smoke cases are the short check that runs in every environment, staging included. Regression cases run in dev, test and locally. Picking which ones run is the pipeline's job (`--grep @smoke`), not the framework's. See Playwright's [Tag tests](https://playwright.dev/docs/test-annotations#tag-tests).
+
+## Gherkin
+
+Scenarios follow [GHERKIN_BEST_PRACTICES.md](GHERKIN_BEST_PRACTICES.md). In this repo that means:
+
+- **One behavior per scenario,** named after it, briefly: "An admin deletes a product", not the case's title. Each feature starts with a one-line description, and scenarios that illustrate one business rule sit under `Rule:`, such as "Admins can't decide on their own requests". A feature's own scenarios come before its first `Rule:`, because every scenario after a `Rule:` belongs to a rule.
+- **Given is a fact that's already true,** such as `Given the standard user has a software request awaiting approval`. Its step definition sets it up through the app's API (`support/catalog-api.ts`, `support/portal-api.ts`), through that user's own signed-in browser, so the request passes the same `oauth2-proxy` sign-in the pages do. It goes through the pages only for what the API can't set up, such as a filter or a half-filled wizard.
+- **One When,** the action the scenario is about, saying what the user does, not which button they click: `When the admin user approves the request with a note`. Name a control or quote the page only when the wording is the requirement, such as the address in `When the standard user goes to the address /products/new`.
+- **Then is what the user observes:** `Then the admin user is told the SKU is taken`. The exact message is in the step definition's check, not in the Gherkin, and each check's message is the Then step's text as a sentence. No Then step only confirms that a page opened on the way.
+- **Who acts:** every step names its user, the same way everywhere (see [Naming](#naming)). A Given that only makes data, such as `Given a category name no other category uses`, names none.
+- **3 to 5 steps is ideal, 8 at most.** A step never joins two actions with "and" or "then".
+- **Scenario Outlines** cover variations of one rule, such as sorting by price highest or lowest first.
+- **Independent scenarios:** each sets up its own starting state, and none relies on another's data or order. Cleanup, such as deleting an announcement or setting a setting back, goes in an `After` hook in the step file, never in the Gherkin.
 
 ## Features and step definitions
 
-- **Features** go in `features/`, one for each area of the app, with a scenario for each case. **Step definitions** go in `steps/`, one file per feature, such as `approvals.steps.ts`. A step that several features use lives with the first one.
+- **Features** go in `features/`, one for each area of the app, with the scenarios for that area's cases. **Step definitions** go in `steps/`, one file per feature, such as `approvals.steps.ts`. A step that several features use lives with the first one.
 - **Playwright style:** steps are `When(...)` and `Then(...)` from the repo's `fixtures.ts`, made with `createBdd(test)`, and they get fixtures as their first argument, as in playwright-bdd's [Playwright-style steps](https://vitalets.github.io/playwright-bdd/#/writing-steps/playwright-style). No decorators, and no steps in page objects.
 - Every statement goes on one line, however long, including the `When(...)` or `Then(...)` declaration. Only callback bodies span lines.
 
   <!-- prettier-ignore -->
   ```ts
-  When('the admin user selects Approve for the request, enters the note, and selects Approve', async ({ adminUser, scenarioContext }) => {
+  When('the admin user approves the request with a note', async ({ adminUser, scenarioContext }) => {
   ```
 
 - **A step asks only for the user its text names.** Playwright opens a browser for every user a step asks for, so a Then step that asked for another user would check that user's empty page.
@@ -39,18 +42,21 @@ Each app has a test repo of its own, `playwright-super-catalog` and `playwright-
 - **No location strategies in steps:** no `getByRole`, `getByLabel`, `getByText`, `locator`, `filter`, `first()` or `last()`. A step only names locators from page objects.
 - **Act on locators with Playwright directly** (`click`, `fill`, `check`, `selectOption`, `setInputFiles`), so every action shows in the step and its report.
 - **Flows are written out in the step**, such as signing in or filling in a form, even when they're long.
-- **Open pages from the navbar,** the way a person moves around the app: `await adminUser.navbarPage.productsLink.click()`. A page the navbar doesn't link to is opened from the page that does, such as the New product form from Products, or a request's page from its number on My requests or Approvals. `page.goto` is only for a plan step that goes to an address, such as "Go to the address /products/new.", and for the signed-out user's first visit.
-- **Close what's still open before using the navbar.** A dialog such as a submitted request wizard blocks the rest of the page, so the plan closes it first, as in "submit the request in the test data, then select Done".
-- **Fixed text first:** a step's text is the plan's. A parameter such as `{string}` or `{word}` comes in only when two scenarios need the same step with different values, and no other step's text would match it too.
-- **Escape brackets and slashes** in a step definition's text, because Cucumber expressions use `(` and `)` for optional text and `/` for alternatives. The feature's `the next-page arrow (›)` is `'… the next-page arrow \\(›\\)'` in the step definition.
-- **Test data:** values that are the same on every run, such as an address or a reason, are constants at the top of the step file. Data made fresh for each run is a fixture, such as `testProduct`, so every step in a scenario gets the same one, or, for one scenario's data, a Given step that keeps it in `scenarioContext`, such as SC-009's category and SP-009's announcement.
-- **Values for later steps** go in the `scenarioContext` fixture, which starts empty in each scenario. Check that the page shows a value before reading it, because a read waits for the element, not for its text:
+- **Open pages from the navbar,** the way a person moves around the app: `await adminUser.navbarPage.productsLink.click()`. A page the navbar doesn't link to is opened from the page that does, such as the New product form from Products, or a request's page from its number on My requests or Approvals. `page.goto` is only for a step whose requirement is the address, such as `When the standard user goes to the address /products/new`, and for the signed-out user's first visit.
+- **Close what's still open before using the navbar.** A dialog such as a submitted request wizard blocks the rest of the page, so a step that goes on from one closes it first.
+- **Fixed text first:** a step's text is fixed. A parameter such as `{string}` or `{word}` comes in only when two scenarios need the same step with different values, such as a Scenario Outline's rows, and no other step's text would match it too.
+- **Escape brackets and slashes** in a step definition's text, because Cucumber expressions use `(` and `)` for optional text and `/` for alternatives. The feature's `goes to the address /products/new` is `'… goes to the address \\/products\\/new'` in the step definition.
+- **Test data:** values that are the same on every run, such as an address or a reason, are constants at the top of the step file, or in `test-data.ts` when several step files use them, such as the requests Super Portal's Givens submit. Data made fresh for each run is a fixture, such as `testProduct`, so every step in a scenario gets the same one, or, for one scenario's data, made by its Given step and kept in `scenarioContext`, such as `Given the admin user has added a category`.
+- **Values for later steps** go in the `scenarioContext` fixture, which starts empty in each scenario, such as the request number a Given gets back from the API:
 
   <!-- prettier-ignore -->
   ```ts
-  await expect(standardUser.requestWizard.newRequestNumberText, "The wizard shows the new request's number.").toHaveText(/^REQ-\d{4,}$/);
-  scenarioContext.requestNumber = (await standardUser.requestWizard.newRequestNumberText.innerText()).trim();
+  Given('the standard user has a software request awaiting approval', async ({ standardUser, scenarioContext }) => {
+    scenarioContext.requestNumber = await submitRequest(standardUser.page.request, TABLEAU_REQUEST);
+  });
   ```
+
+  A value read from the page is checked first, because a read waits for the element, not for its text.
 
 - **No comments** in features, step files, page objects, fixtures or helpers. Explanations go in the README.
 - **Downloads:** to check one, start waiting before the click, as Playwright's [Downloads](https://playwright.dev/docs/downloads) page shows, and keep the download in `scenarioContext` for the Then steps:

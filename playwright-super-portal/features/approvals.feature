@@ -1,42 +1,54 @@
 Feature: Approvals
+  Admins approve or reject the requests that standard users submit.
 
   @smoke @SP-006
-  Scenario: SP-006 An admin approves a request
-    When the standard user submits the Tableau request in the test data
-    Then the standard user sees that the wizard shows the new request's number
-    When the standard user selects Done
-    When the admin user opens Approvals
-    Then the admin user sees that the request is listed
-    When the admin user selects Approve for the request, enters the note, and selects Approve
-    Then the admin user sees that the message "Approved <number>." appears
-    And the admin user sees that the request is no longer listed
-    When the standard user opens the request
-    Then the standard user sees that the status is Approved
-    And the standard user sees that the page says the admin approved it, with the note
-    And the standard user sees that the history ends with Approved
+  Scenario: A submitted request waits for approval
+    Given the standard user has a software request awaiting approval
+    When the admin user opens the approvals list
+    Then the admin user sees the request listed
 
-  @regression @SP-007
-  Scenario: SP-007 An admin rejects a request
-    When the standard user submits the Customer CRM request in the test data
-    Then the standard user sees that the wizard shows the new request's number
-    When the standard user selects Done
-    When the admin user opens the request and selects Reject
-    Then the admin user sees that a Reject dialog opens for the request
-    When the admin user selects Reject without entering a reason
-    Then the admin user sees that the dialog says "Tell the requester why, in at least 5 characters."
-    When the admin user enters the rejection reason and selects Reject
-    Then the admin user sees that the message "Rejected <number>." appears
-    And the admin user sees that the status is Rejected, and the page shows the reason
-    When the standard user opens My requests and chooses Rejected in Status
-    Then the standard user sees that the request is listed as Rejected
+  @smoke @SP-006
+  Scenario: An approved request leaves the approvals list
+    Given the standard user has a software request awaiting approval
+    When the admin user approves the request with a note
+    Then the admin user is told the request was approved
+    And the admin user no longer sees the request awaiting approval
 
-  @regression @SP-008
-  Scenario: SP-008 Admins can't decide on their own requests
-    When the admin user submits the headset request in the test data
-    Then the admin user sees that the wizard shows the new request's number
-    When the admin user selects Done
-    When the admin user opens Approvals
-    Then the admin user sees that the request isn't listed
-    When the admin user opens the request
-    Then the admin user sees that the page says "You can't approve or reject your own request. Another admin will decide on it."
-    And the admin user sees that there are no Approve or Reject buttons
+  @smoke @SP-006
+  Scenario: The requester sees an approved request as Approved
+    Given the standard user has a software request awaiting approval
+    When the admin user approves the request with a note
+    Then the standard user sees the request as Approved
+    And the standard user sees who approved it, with the note
+    And the standard user sees the approval last in the request's history
+
+  Rule: A rejection needs a reason
+
+    @regression @SP-007
+    Scenario: A request isn't rejected without a reason
+      Given the standard user has an access request awaiting approval
+      When the admin user rejects the request without giving a reason
+      Then the admin user is told to give the requester a reason of at least 5 characters
+
+    @regression @SP-007
+    Scenario: A rejected request shows the reason
+      Given the standard user has an access request awaiting approval
+      When the admin user rejects the request with a reason
+      Then the admin user is told the request was rejected
+      And the admin user sees the request as Rejected, with the reason
+      And the standard user sees the request listed as Rejected among their requests
+
+  Rule: Admins can't decide on their own requests
+
+    @regression @SP-008
+    Scenario: An admin's own request isn't listed for approval
+      Given the admin user has a request awaiting approval
+      When the admin user opens the approvals list
+      Then the admin user doesn't see their own request listed
+
+    @regression @SP-008
+    Scenario: An admin isn't offered a decision on their own request
+      Given the admin user has a request awaiting approval
+      When the admin user opens their own request
+      Then the admin user is told another admin will decide on it
+      And the admin user isn't offered Approve or Reject

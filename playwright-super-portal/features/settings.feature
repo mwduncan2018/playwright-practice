@@ -1,16 +1,19 @@
 Feature: Settings
+  Each user's settings show who they are and set their defaults, such as the priority new requests start with.
 
   @regression @SP-010 @side-account
-  Scenario: SP-010 Settings set the wizard's default priority
-    When the standard side user opens the user menu and selects Settings
-    Then the standard side user sees that the Settings page shows the user's username and the role standard
-    When the standard side user chooses Urgent in Default priority for new requests and selects Save settings
-    Then the standard side user sees that the message "Settings saved." appears
-    When the standard side user reloads the page
-    Then the standard side user sees that Default priority for new requests still shows Urgent
-    When the standard side user opens New request, selects Request access, chooses HR records and Read only, and selects Next
-    Then the standard side user sees that the Priority and reason step has Urgent selected
-    When the standard side user closes the wizard with its X and selects Discard
-    Then the standard side user sees that the wizard closes
-    When the standard side user opens Settings, chooses Normal in Default priority for new requests, and selects Save settings
-    Then the standard side user sees that the message "Settings saved." appears
+  Scenario: Settings show who the user is
+    When the standard side user opens their settings
+    Then the standard side user sees their username and the role standard
+
+  @regression @SP-010 @side-account
+  Scenario: A saved default priority is kept
+    When the standard side user saves Urgent as the default priority for new requests
+    Then the standard side user is told the settings were saved
+    And the standard side user sees Urgent kept as the default priority after reloading the page
+
+  @regression @SP-010 @side-account
+  Scenario: New requests start at the default priority
+    Given the standard side user's default priority for new requests is Urgent
+    When the standard side user reaches the priority step of an access request
+    Then the standard side user sees Urgent chosen as the request's priority

@@ -1,139 +1,91 @@
-import { expect, Then, When } from '../fixtures';
+import { expect, Given, Then, When } from '../fixtures';
 
 const deliveryAddress = '500 Market Street, Seattle, WA 98101';
 const monitorRequestReason = 'Two monitors for my new desk in the Seattle office.';
+const softwareRequestReason = 'Our team plans projects on a shared whiteboard.';
 
-When('the standard user opens New request and selects Request equipment', async ({ standardUser }) => {
+When('the standard user requests 2 monitors shipped to an address', async ({ standardUser }) => {
   await standardUser.navbarPage.newRequestLink.click();
   await standardUser.newRequestPage.requestEquipmentButton.click();
-});
-
-Then('the standard user sees that the Request equipment wizard opens at "Step 1 of 4"', async ({ standardUser }) => {
-  await expect(standardUser.equipmentWizard.progressText, 'The Request equipment wizard opens at "Step 1 of 4".').toHaveText('Step 1 of 4');
-});
-
-When('the standard user selects Next without choosing anything', async ({ standardUser }) => {
-  await standardUser.equipmentWizard.nextButton.click();
-});
-
-Then('the standard user sees that Item says "Choose an item."', async ({ standardUser }) => {
-  await expect(standardUser.equipmentWizard.itemSelect, 'Item says "Choose an item."').toHaveAccessibleErrorMessage('Choose an item.');
-});
-
-Then('the standard user sees that the wizard stays at "Step 1 of 4"', async ({ standardUser }) => {
-  await expect(standardUser.equipmentWizard.progressText, 'The wizard stays at "Step 1 of 4".').toHaveText('Step 1 of 4');
-});
-
-When('the standard user chooses the item and quantity, then selects Next', async ({ standardUser }) => {
   await standardUser.equipmentWizard.itemSelect.selectOption('Monitor');
   await standardUser.equipmentWizard.quantityInput.fill('2');
   await standardUser.equipmentWizard.nextButton.click();
-});
-
-Then('the standard user sees that the Delivery step opens at "Step 2 of 4"', async ({ standardUser }) => {
-  await expect(standardUser.equipmentWizard.progressText, 'The Delivery step opens at "Step 2 of 4".').toHaveText('Step 2 of 4');
-});
-
-When('the standard user chooses Ship to an address and selects Next without entering an address', async ({ standardUser }) => {
   await standardUser.equipmentWizard.shipToAnAddressRadio.check();
-  await standardUser.equipmentWizard.nextButton.click();
-});
-
-Then('the standard user sees that Delivery address says "Enter the full delivery address."', async ({ standardUser }) => {
-  await expect(standardUser.equipmentWizard.deliveryAddressTextarea, 'Delivery address says "Enter the full delivery address."').toHaveAccessibleErrorMessage('Enter the full delivery address.');
-});
-
-When('the standard user enters the address and selects Next', async ({ standardUser }) => {
   await standardUser.equipmentWizard.deliveryAddressTextarea.fill(deliveryAddress);
   await standardUser.equipmentWizard.nextButton.click();
+  await standardUser.equipmentWizard.highPriorityRadio.check();
+  await standardUser.equipmentWizard.reasonTextarea.fill(monitorRequestReason);
+  await standardUser.equipmentWizard.nextButton.click();
+  await standardUser.equipmentWizard.submitButton.click();
 });
 
-Then('the standard user sees that the Priority and reason step opens at "Step 3 of 4"', async ({ standardUser }) => {
-  await expect(standardUser.requestWizard.progressText, 'The Priority and reason step opens at "Step 3 of 4".').toHaveText('Step 3 of 4');
+Then('the standard user is told the request was submitted, with its number', async ({ standardUser }) => {
+  await expect(standardUser.equipmentWizard.submittedHeading, 'The standard user is told the request was submitted, with its number.').toBeVisible();
+  await expect(standardUser.equipmentWizard.newRequestNumberText, 'The standard user is told the request was submitted, with its number.').toHaveText(/^REQ-\d{4,}$/);
 });
 
-When('the standard user chooses the priority, enters the reason, and selects Next', async ({ standardUser }) => {
+Then('the standard user sees the submitted request for 2 monitors, with the delivery address', async ({ standardUser }) => {
+  await standardUser.equipmentWizard.viewRequestButton.click();
+  await expect(standardUser.requestPage.heading, 'The standard user sees the submitted request for 2 monitors, with the delivery address.').toHaveText(/^REQ-\d{4,} Monitor × 2$/);
+  await expect(standardUser.requestPage.statusValue, 'The standard user sees the submitted request for 2 monitors, with the delivery address.').toHaveText('Submitted');
+  await expect(standardUser.requestPage.deliveryAddressValue, 'The standard user sees the submitted request for 2 monitors, with the delivery address.').toHaveText(deliveryAddress);
+});
+
+When('the standard user fills in an equipment request for 2 monitors shipped to an address', async ({ standardUser }) => {
+  await standardUser.navbarPage.newRequestLink.click();
+  await standardUser.newRequestPage.requestEquipmentButton.click();
+  await standardUser.equipmentWizard.itemSelect.selectOption('Monitor');
+  await standardUser.equipmentWizard.quantityInput.fill('2');
+  await standardUser.equipmentWizard.nextButton.click();
+  await standardUser.equipmentWizard.shipToAnAddressRadio.check();
+  await standardUser.equipmentWizard.deliveryAddressTextarea.fill(deliveryAddress);
+  await standardUser.equipmentWizard.nextButton.click();
   await standardUser.equipmentWizard.highPriorityRadio.check();
   await standardUser.equipmentWizard.reasonTextarea.fill(monitorRequestReason);
   await standardUser.equipmentWizard.nextButton.click();
 });
 
-Then('the standard user sees that the Review step shows the item, quantity, delivery, address, priority and reason', async ({ standardUser }) => {
-  await expect(standardUser.equipmentWizard.equipmentReviewRegion, 'The Review step shows the item, quantity, delivery, address, priority and reason.').toContainText(/Item\s*Monitor\s*Quantity\s*2/);
-  await expect(standardUser.equipmentWizard.deliveryReviewRegion, 'The Review step shows the item, quantity, delivery, address, priority and reason.').toContainText(`Ship to an address${'Address'}${deliveryAddress}`);
-  await expect(standardUser.equipmentWizard.priorityAndReasonReviewRegion, 'The Review step shows the item, quantity, delivery, address, priority and reason.').toContainText(/Priority\s*High/);
-  await expect(standardUser.equipmentWizard.priorityAndReasonReviewRegion, 'The Review step shows the item, quantity, delivery, address, priority and reason.').toContainText(monitorRequestReason);
+Then('the standard user sees the item, quantity, delivery, address, priority and reason on the review', async ({ standardUser }) => {
+  await expect(standardUser.equipmentWizard.equipmentReviewRegion, 'The standard user sees the item, quantity, delivery, address, priority and reason on the review.').toContainText(/Item\s*Monitor\s*Quantity\s*2/);
+  await expect(standardUser.equipmentWizard.deliveryReviewRegion, 'The standard user sees the item, quantity, delivery, address, priority and reason on the review.').toContainText(`Ship to an address${'Address'}${deliveryAddress}`);
+  await expect(standardUser.equipmentWizard.priorityAndReasonReviewRegion, 'The standard user sees the item, quantity, delivery, address, priority and reason on the review.').toContainText(/Priority\s*High/);
+  await expect(standardUser.equipmentWizard.priorityAndReasonReviewRegion, 'The standard user sees the item, quantity, delivery, address, priority and reason on the review.').toContainText(monitorRequestReason);
 });
 
-When('the standard user selects Submit request', async ({ standardUser }) => {
-  await standardUser.requestWizard.submitButton.click();
-});
-
-Then('the standard user sees that the wizard says "Request submitted" and shows the new request\'s number', async ({ standardUser, scenarioContext }) => {
-  await expect(standardUser.equipmentWizard.submittedHeading, 'The wizard says "Request submitted" and shows the new request\'s number.').toBeVisible();
-  await expect(standardUser.equipmentWizard.newRequestNumberText, 'The wizard says "Request submitted" and shows the new request\'s number.').toHaveText(/^REQ-\d{4,}$/);
-  scenarioContext.requestNumber = (await standardUser.equipmentWizard.newRequestNumberText.innerText()).trim();
-});
-
-Then("the standard user sees that the wizard shows the new request's number", async ({ standardUser, scenarioContext }) => {
-  await expect(standardUser.requestWizard.newRequestNumberText, "The wizard shows the new request's number.").toHaveText(/^REQ-\d{4,}$/);
-  scenarioContext.requestNumber = (await standardUser.requestWizard.newRequestNumberText.innerText()).trim();
-});
-
-When('the standard user selects View request', async ({ standardUser }) => {
-  await standardUser.requestWizard.viewRequestButton.click();
-});
-
-Then("the standard user sees that the request's page is titled with its number and {string}", async ({ standardUser, scenarioContext }, requestTitle: string) => {
-  await expect(standardUser.requestPage.heading, `The request's page is titled with its number and "${requestTitle}".`).toHaveText(`${scenarioContext.requestNumber} ${requestTitle}`);
-});
-
-Then('the standard user sees that the status is {word}', async ({ standardUser }, requestStatus: string) => {
-  await expect(standardUser.requestPage.statusValue, `The status is ${requestStatus}.`).toHaveText(requestStatus);
-});
-
-Then('the standard user sees that the page shows the delivery address', async ({ standardUser }) => {
-  await expect(standardUser.requestPage.deliveryAddressValue, 'The page shows the delivery address.').toHaveText(deliveryAddress);
-});
-
-When('the standard user opens New request and selects Request software', async ({ standardUser }) => {
+Given('the standard user has chosen Figma for 3 seats over 1 year in a software request', async ({ standardUser }) => {
   await standardUser.navbarPage.newRequestLink.click();
   await standardUser.newRequestPage.requestSoftwareButton.click();
-});
-
-Then('the standard user sees that the Request software wizard opens at "Step 1 of 4"', async ({ standardUser }) => {
-  await expect(standardUser.softwareWizard.progressText, 'The Request software wizard opens at "Step 1 of 4".').toHaveText('Step 1 of 4');
-});
-
-When('the standard user chooses Figma and selects Next, then chooses 1 year and 3 seats and selects Next', async ({ standardUser }) => {
   await standardUser.softwareWizard.softwareSelect.selectOption('Figma');
   await standardUser.softwareWizard.nextButton.click();
   await standardUser.softwareWizard.oneYearLicenseRadio.check();
   await standardUser.softwareWizard.seatsInput.fill('3');
   await standardUser.softwareWizard.nextButton.click();
+  await expect(standardUser.softwareWizard.progressText).toHaveText('Step 3 of 4');
 });
 
-When('the standard user selects Back', async ({ standardUser }) => {
+When('the standard user goes back to the license step', async ({ standardUser }) => {
   await standardUser.softwareWizard.backButton.click();
 });
 
-Then('the standard user sees that the License step still shows 1 year and 3 seats', async ({ standardUser }) => {
-  await expect(standardUser.softwareWizard.oneYearLicenseRadio, 'The License step still shows 1 year and 3 seats.').toBeChecked();
-  await expect(standardUser.softwareWizard.seatsInput, 'The License step still shows 1 year and 3 seats.').toHaveValue('3');
+Then('the standard user still sees 1 year and 3 seats chosen', async ({ standardUser }) => {
+  await expect(standardUser.softwareWizard.oneYearLicenseRadio, 'The standard user still sees 1 year and 3 seats chosen.').toBeChecked();
+  await expect(standardUser.softwareWizard.seatsInput, 'The standard user still sees 1 year and 3 seats chosen.').toHaveValue('3');
 });
 
-When('the standard user selects Next, enters the reason, and selects Next', async ({ standardUser }) => {
+Given('the standard user has reached the review of a software request for Figma, 3 seats over 1 year', async ({ standardUser }) => {
+  await standardUser.navbarPage.newRequestLink.click();
+  await standardUser.newRequestPage.requestSoftwareButton.click();
+  await standardUser.softwareWizard.softwareSelect.selectOption('Figma');
   await standardUser.softwareWizard.nextButton.click();
-  await standardUser.softwareWizard.reasonTextarea.fill('Our team plans projects on a shared whiteboard.');
+  await standardUser.softwareWizard.oneYearLicenseRadio.check();
+  await standardUser.softwareWizard.seatsInput.fill('3');
   await standardUser.softwareWizard.nextButton.click();
+  await standardUser.softwareWizard.reasonTextarea.fill(softwareRequestReason);
+  await standardUser.softwareWizard.nextButton.click();
+  await expect(standardUser.softwareWizard.softwareReviewRegion).toContainText(/Software\s*Figma/);
 });
 
-Then('the standard user sees that the Review step shows Figma, 1 year and 3 seats', async ({ standardUser }) => {
-  await expect(standardUser.softwareWizard.softwareReviewRegion, 'The Review step shows Figma, 1 year and 3 seats.').toContainText(/Software\s*Figma/);
-  await expect(standardUser.softwareWizard.licenseReviewRegion, 'The Review step shows Figma, 1 year and 3 seats.').toContainText(/License length\s*1 year\s*Seats\s*3/);
-});
-
-When('the standard user selects Edit for Software, chooses Miro, and selects Next until the Review step', async ({ standardUser }) => {
+When('the standard user changes the software to Miro from the review', async ({ standardUser }) => {
   await standardUser.softwareWizard.editSoftwareButton.click();
   await standardUser.softwareWizard.softwareSelect.selectOption('Miro');
   await standardUser.softwareWizard.nextButton.click();
@@ -141,115 +93,170 @@ When('the standard user selects Edit for Software, chooses Miro, and selects Nex
   await standardUser.softwareWizard.nextButton.click();
 });
 
-Then('the standard user sees that the Review step shows Miro', async ({ standardUser }) => {
-  await expect(standardUser.softwareWizard.softwareReviewRegion, 'The Review step shows Miro.').toContainText(/Software\s*Miro/);
+Then('the standard user sees Miro on the review', async ({ standardUser }) => {
+  await expect(standardUser.softwareWizard.softwareReviewRegion, 'The standard user sees Miro on the review.').toContainText(/Software\s*Miro/);
 });
 
-Then('the standard user sees that the page shows 3 seats', async ({ standardUser }) => {
-  await expect(standardUser.requestPage.seatsValue, 'The page shows 3 seats.').toHaveText('3');
+Given('the standard user has changed a reviewed software request from Figma to Miro, keeping 3 seats over 1 year', async ({ standardUser }) => {
+  await standardUser.navbarPage.newRequestLink.click();
+  await standardUser.newRequestPage.requestSoftwareButton.click();
+  await standardUser.softwareWizard.softwareSelect.selectOption('Figma');
+  await standardUser.softwareWizard.nextButton.click();
+  await standardUser.softwareWizard.oneYearLicenseRadio.check();
+  await standardUser.softwareWizard.seatsInput.fill('3');
+  await standardUser.softwareWizard.nextButton.click();
+  await standardUser.softwareWizard.reasonTextarea.fill(softwareRequestReason);
+  await standardUser.softwareWizard.nextButton.click();
+  await standardUser.softwareWizard.editSoftwareButton.click();
+  await standardUser.softwareWizard.softwareSelect.selectOption('Miro');
+  await standardUser.softwareWizard.nextButton.click();
+  await standardUser.softwareWizard.nextButton.click();
+  await standardUser.softwareWizard.nextButton.click();
+  await expect(standardUser.softwareWizard.softwareReviewRegion).toContainText(/Software\s*Miro/);
 });
 
-When('the standard user opens New request and selects Request access', async ({ standardUser }) => {
+When('the standard user submits the request', async ({ standardUser }) => {
+  await standardUser.requestWizard.submitButton.click();
+});
+
+Then("the standard user's request is for Miro over 1 year, with 3 seats", async ({ standardUser }) => {
+  await standardUser.requestWizard.viewRequestButton.click();
+  await expect(standardUser.requestPage.heading, "The standard user's request is for Miro over 1 year, with 3 seats.").toHaveText(/^REQ-\d{4,} Miro \(1 year\)$/);
+  await expect(standardUser.requestPage.seatsValue, "The standard user's request is for Miro over 1 year, with 3 seats.").toHaveText('3');
+});
+
+When("the standard user moves on from an equipment request's first step without choosing an item", async ({ standardUser }) => {
+  await standardUser.navbarPage.newRequestLink.click();
+  await standardUser.newRequestPage.requestEquipmentButton.click();
+  await standardUser.equipmentWizard.nextButton.click();
+});
+
+Then('the standard user is told to choose an item', async ({ standardUser }) => {
+  await expect(standardUser.equipmentWizard.itemSelect, 'The standard user is told to choose an item.').toHaveAccessibleErrorMessage('Choose an item.');
+});
+
+Then('the standard user stays on the first step', async ({ standardUser }) => {
+  await expect(standardUser.equipmentWizard.progressText, 'The standard user stays on the first step.').toHaveText('Step 1 of 4');
+});
+
+Given('the standard user has chosen 2 monitors in an equipment request', async ({ standardUser }) => {
+  await standardUser.navbarPage.newRequestLink.click();
+  await standardUser.newRequestPage.requestEquipmentButton.click();
+  await standardUser.equipmentWizard.itemSelect.selectOption('Monitor');
+  await standardUser.equipmentWizard.quantityInput.fill('2');
+  await standardUser.equipmentWizard.nextButton.click();
+  await expect(standardUser.equipmentWizard.progressText).toHaveText('Step 2 of 4');
+});
+
+When('the standard user chooses shipping to an address without entering one', async ({ standardUser }) => {
+  await standardUser.equipmentWizard.shipToAnAddressRadio.check();
+  await standardUser.equipmentWizard.nextButton.click();
+});
+
+Then('the standard user is told to enter the full delivery address', async ({ standardUser }) => {
+  await expect(standardUser.equipmentWizard.deliveryAddressTextarea, 'The standard user is told to enter the full delivery address.').toHaveAccessibleErrorMessage('Enter the full delivery address.');
+});
+
+When('the standard user asks for administrator access to the production database', async ({ standardUser }) => {
   await standardUser.navbarPage.newRequestLink.click();
   await standardUser.newRequestPage.requestAccessButton.click();
-});
-
-Then('the standard user sees that the Request access wizard opens at "Step 1 of 3"', async ({ standardUser }) => {
-  await expect(standardUser.accessWizard.progressText, 'The Request access wizard opens at "Step 1 of 3".').toHaveText('Step 1 of 3');
-});
-
-When('the standard user chooses the system and the access level', async ({ standardUser }) => {
   await standardUser.accessWizard.systemSelect.selectOption('Production database');
   await standardUser.accessWizard.administratorAccessRadio.check();
 });
 
-Then('the standard user sees that the wizard now says "Step 1 of 4"', async ({ standardUser }) => {
-  await expect(standardUser.accessWizard.progressText, 'The wizard now says "Step 1 of 4".').toHaveText('Step 1 of 4');
+Then('the standard user sees a Security review step added, making 4 steps', async ({ standardUser }) => {
+  await expect(standardUser.accessWizard.progressText, 'The standard user sees a Security review step added, making 4 steps.').toHaveText('Step 1 of 4');
+  await expect(standardUser.accessWizard.stepsList, 'The standard user sees a Security review step added, making 4 steps.').toContainText('Security review');
 });
 
-Then('the standard user sees that a Security review step is added to the list of steps', async ({ standardUser }) => {
-  await expect(standardUser.accessWizard.stepsList, 'A Security review step is added to the list of steps.').toContainText('Security review');
-});
-
-When('the standard user selects Next, then selects Next again without filling in the security review', async ({ standardUser }) => {
+Given('the standard user is asking for administrator access to the production database', async ({ standardUser }) => {
+  await standardUser.navbarPage.newRequestLink.click();
+  await standardUser.newRequestPage.requestAccessButton.click();
+  await standardUser.accessWizard.systemSelect.selectOption('Production database');
+  await standardUser.accessWizard.administratorAccessRadio.check();
   await standardUser.accessWizard.nextButton.click();
+  await expect(standardUser.accessWizard.securityReasonTextarea).toBeVisible();
+});
+
+When('the standard user moves on from the security review without filling it in', async ({ standardUser }) => {
   await standardUser.accessWizard.nextButton.click();
 });
 
-Then('the standard user sees that the reason field says "Explain in at least 20 characters why you need administrator access."', async ({ standardUser }) => {
-  await expect(standardUser.accessWizard.securityReasonTextarea, 'The reason field says "Explain in at least 20 characters why you need administrator access."').toHaveAccessibleErrorMessage('Explain in at least 20 characters why you need administrator access.');
+Then('the standard user is told to explain in at least 20 characters why they need administrator access', async ({ standardUser }) => {
+  await expect(standardUser.accessWizard.securityReasonTextarea, 'The standard user is told to explain in at least 20 characters why they need administrator access.').toHaveAccessibleErrorMessage('Explain in at least 20 characters why you need administrator access.');
 });
 
-Then('the standard user sees that the training box says "Confirm that you\'ve completed security training."', async ({ standardUser }) => {
-  await expect(standardUser.accessWizard.trainingCompletedCheckbox, 'The training box says "Confirm that you\'ve completed security training."').toHaveAccessibleErrorMessage("Confirm that you've completed security training.");
+Then("the standard user is told to confirm they've completed security training", async ({ standardUser }) => {
+  await expect(standardUser.accessWizard.trainingCompletedCheckbox, "The standard user is told to confirm they've completed security training.").toHaveAccessibleErrorMessage("Confirm that you've completed security training.");
 });
 
-When('the standard user enters the security reason, checks the security training box, and selects Next', async ({ standardUser }) => {
+Given('the standard user has filled in an administrator access request, security review included', async ({ standardUser }) => {
+  await standardUser.navbarPage.newRequestLink.click();
+  await standardUser.newRequestPage.requestAccessButton.click();
+  await standardUser.accessWizard.systemSelect.selectOption('Production database');
+  await standardUser.accessWizard.administratorAccessRadio.check();
+  await standardUser.accessWizard.nextButton.click();
   await standardUser.accessWizard.securityReasonTextarea.fill('I rotate the database credentials during the monthly maintenance window.');
   await standardUser.accessWizard.trainingCompletedCheckbox.check();
   await standardUser.accessWizard.nextButton.click();
-});
-
-When('the standard user enters the reason, selects Next, then selects Submit request', async ({ standardUser }) => {
   await standardUser.accessWizard.reasonTextarea.fill('Credential rotation is part of my on-call duties.');
   await standardUser.accessWizard.nextButton.click();
-  await standardUser.accessWizard.submitButton.click();
+  await expect(standardUser.accessWizard.submitButton).toBeVisible();
 });
 
-Then('the standard user sees that the wizard says "Request submitted"', async ({ standardUser }) => {
-  await expect(standardUser.accessWizard.submittedHeading, 'The wizard says "Request submitted".').toBeVisible();
+Then("the standard user's request is for administrator access, with security training completed", async ({ standardUser }) => {
+  await standardUser.requestWizard.viewRequestButton.click();
+  await expect(standardUser.requestPage.accessLevelValue, "The standard user's request is for administrator access, with security training completed.").toHaveText('Administrator');
+  await expect(standardUser.requestPage.securityTrainingValue, "The standard user's request is for administrator access, with security training completed.").toHaveText('Completed');
 });
 
-Then('the standard user sees that the request shows access level Administrator', async ({ standardUser }) => {
-  await expect(standardUser.requestPage.accessLevelValue, 'The request shows access level Administrator.').toHaveText('Administrator');
-});
-
-Then('the standard user sees that the request shows security training as Completed', async ({ standardUser }) => {
-  await expect(standardUser.requestPage.securityTrainingValue, 'The request shows security training as Completed.').toHaveText('Completed');
-});
-
-When('the standard user opens New request, selects Request equipment, and chooses Laptop in Item', async ({ standardUser }) => {
+Given('the standard user has chosen a laptop in an equipment request', async ({ standardUser }) => {
   await standardUser.navbarPage.newRequestLink.click();
   await standardUser.newRequestPage.requestEquipmentButton.click();
   await standardUser.equipmentWizard.itemSelect.selectOption('Laptop');
+  await expect(standardUser.equipmentWizard.itemSelect).toHaveValue('Laptop');
 });
 
-Then('the standard user sees that Item shows Laptop', async ({ standardUser }) => {
-  await expect(standardUser.equipmentWizard.itemSelect, 'Item shows Laptop.').toHaveValue('Laptop');
-});
-
-When('the standard user selects Cancel', async ({ standardUser }) => {
+When('the standard user cancels the unfinished request', async ({ standardUser }) => {
   await standardUser.equipmentWizard.cancelButton.click();
 });
 
-Then('the standard user sees that the wizard asks "Discard this request?" and offers Keep editing and Discard', async ({ standardUser }) => {
-  await expect(standardUser.equipmentWizard.discardQuestionHeading, 'The wizard asks "Discard this request?" and offers Keep editing and Discard.').toBeVisible();
-  await expect(standardUser.equipmentWizard.keepEditingButton, 'The wizard asks "Discard this request?" and offers Keep editing and Discard.').toBeVisible();
-  await expect(standardUser.equipmentWizard.discardButton, 'The wizard asks "Discard this request?" and offers Keep editing and Discard.').toBeVisible();
+Then('the standard user is asked whether to discard the request', async ({ standardUser }) => {
+  await expect(standardUser.equipmentWizard.discardQuestionHeading, 'The standard user is asked whether to discard the request.').toBeVisible();
+  await expect(standardUser.equipmentWizard.keepEditingButton, 'The standard user is asked whether to discard the request.').toBeVisible();
+  await expect(standardUser.equipmentWizard.discardButton, 'The standard user is asked whether to discard the request.').toBeVisible();
 });
 
-When('the standard user selects Keep editing', async ({ standardUser }) => {
+Given('the standard user has been asked whether to discard an equipment request for a laptop', async ({ standardUser }) => {
+  await standardUser.navbarPage.newRequestLink.click();
+  await standardUser.newRequestPage.requestEquipmentButton.click();
+  await standardUser.equipmentWizard.itemSelect.selectOption('Laptop');
+  await standardUser.equipmentWizard.cancelButton.click();
+  await expect(standardUser.equipmentWizard.discardQuestionHeading).toBeVisible();
+});
+
+When('the standard user keeps editing', async ({ standardUser }) => {
   await standardUser.equipmentWizard.keepEditingButton.click();
 });
 
-Then('the standard user sees that the Equipment step is back, with Laptop still chosen', async ({ standardUser }) => {
-  await expect(standardUser.equipmentWizard.itemSelect, 'The Equipment step is back, with Laptop still chosen.').toHaveValue('Laptop');
+Then('the standard user still sees the laptop chosen', async ({ standardUser }) => {
+  await expect(standardUser.equipmentWizard.itemSelect, 'The standard user still sees the laptop chosen.').toHaveValue('Laptop');
 });
 
-When('the standard user closes the wizard with its X, then selects Discard', async ({ standardUser }) => {
+Given('the standard user has discarded an equipment request for a laptop', async ({ standardUser }) => {
+  await standardUser.navbarPage.newRequestLink.click();
+  await standardUser.newRequestPage.requestEquipmentButton.click();
+  await standardUser.equipmentWizard.itemSelect.selectOption('Laptop');
   await standardUser.equipmentWizard.closeButton.click();
   await standardUser.equipmentWizard.discardButton.click();
+  await expect(standardUser.equipmentWizard.dialog).toBeHidden();
 });
 
-Then('the standard user sees that the wizard closes', async ({ standardUser }) => {
-  await expect(standardUser.equipmentWizard.dialog, 'The wizard closes.').toBeHidden();
-});
-
-When('the standard user selects Request equipment again', async ({ standardUser }) => {
+When('the standard user starts a new equipment request', async ({ standardUser }) => {
   await standardUser.newRequestPage.requestEquipmentButton.click();
 });
 
-Then('the standard user sees that the wizard starts again at "Step 1 of 4" with no item chosen', async ({ standardUser }) => {
-  await expect(standardUser.equipmentWizard.progressText, 'The wizard starts again at "Step 1 of 4" with no item chosen.').toHaveText('Step 1 of 4');
-  await expect(standardUser.equipmentWizard.itemSelect, 'The wizard starts again at "Step 1 of 4" with no item chosen.').toHaveValue('');
+Then('the standard user sees the wizard start again at its first step, with no item chosen', async ({ standardUser }) => {
+  await expect(standardUser.equipmentWizard.progressText, 'The standard user sees the wizard start again at its first step, with no item chosen.').toHaveText('Step 1 of 4');
+  await expect(standardUser.equipmentWizard.itemSelect, 'The standard user sees the wizard start again at its first step, with no item chosen.').toHaveValue('');
 });

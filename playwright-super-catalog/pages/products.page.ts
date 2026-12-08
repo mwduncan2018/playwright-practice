@@ -55,6 +55,10 @@ export class ProductsPage extends BasePage {
     return this.page.getByTestId(`product-row-${sku}`);
   }
 
+  productLink(name: string): Locator {
+    return this.productsTable.getByRole('link', { name, exact: true });
+  }
+
   columnHeader(name: string): Locator {
     return this.productsTable.getByRole('columnheader', { name });
   }

@@ -101,6 +101,6 @@ export const test = base.extend<PortalFixtures>({
   },
 });
 
-export const { Given, When, Then } = createBdd(test);
+export const { Given, When, Then, After } = createBdd(test);
 
 export { expect } from '@super-apps/test-package';
