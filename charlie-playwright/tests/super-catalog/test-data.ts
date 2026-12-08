@@ -1,6 +1,8 @@
 import path from 'node:path';
 
-import { uniqueSku, uniqueSuffix } from './support/test-data';
+import { uniqueSuffix } from '@super-apps/test-package';
+
+import { uniqueSku } from './support/test-data';
 
 export interface TestProduct {
   sku: string;

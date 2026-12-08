@@ -19,6 +19,30 @@ root). Their tests follow the manual test plans in their folders, such as
 `tests/super-catalog/super-catalog-test-plan.md`. The plans are Markdown, so GitHub shows them as
 pages, and each ID in a plan's Cases table links to its case.
 
+## The test package
+
+`packages/test-package` stands in for the package the work test repos share: Super Catalog and Super Portal
+each use it the way a work repo would use the published one. It's installed as `@super-apps/test-package`
+(a `file:` dependency in `package.json`) and imported by that name, never by a path. It has
+`@playwright/test` and `playwright-bdd` as peer dependencies, so there's one copy of each.
+
+| In the package (`src/`)                                                                                  | In each app                                                                         |
+| -------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| `test` and `expect`, the base every app extends (`fixtures/fixtures.ts`)                                 | `fixtures.ts`: one `base.extend` with its users, test data and `scenarioContext`    |
+| Certificate sign-in: `certificate()`, `newCertificateContext()`, `signInWithCertificate()` and its errors | `createBdd(test)`, on its own `test`, so steps see all its fixtures                 |
+| Fixture builders: `signedInUserFixture()`, `signedOutUserFixture()`, `testDataFixture()`                 | Its accounts and roles (`support/accounts.ts`), and which certificate each uses     |
+| `BasePage`, `KeycloakPage`, `OAuth2ProxyPage`                                                            | Its page objects, including its "couldn't sign you in" page                         |
+| `TEST_KEYCLOAK_URL`, `TEST_CERTIFICATE_FOLDER`, `TEST_CERTIFICATE_PASSPHRASE`                            | Its test data, and test data helpers only it uses, such as `uniqueSku()`            |
+| `uniqueSuffix()`, `dateFromToday()`                                                                      |                                                                                     |
+
+A **fixture builder** is a function that returns a fixture: the package owns how a user signs in, and
+the app says who. `adminUser: signedInAs('admin')` in Super Portal's `fixtures.ts` is one line, and steps
+still get `adminUser.allRequestsPage`.
+
+The package knows no users, roles, apps or test data; anything only one app needs stays in that app. A
+change to the package affects both apps, so run both apps' scenarios after one. Unlike at work, the
+package is a folder in this repo, not a published version that each repo pins and upgrades.
+
 ## Gherkin scenarios
 
 The tests are written in Gherkin with [playwright-bdd](https://vitalets.github.io/playwright-bdd/), which runs them
@@ -167,7 +191,7 @@ npm run lint
 
 ## Page objects
 
-Every page object class extends the base page in the app's `pages/base.page.ts`: pages, and components such as
+Every page object class extends `BasePage` from the test package (`packages/test-package/src/pages/base.page.ts`): pages, and components such as
 the navbar, alerts, wizards and dialogs. The base page gives each one:
 
 - `getCurrentUrl()`: the address the browser is on now. It reads the address once, without waiting, so

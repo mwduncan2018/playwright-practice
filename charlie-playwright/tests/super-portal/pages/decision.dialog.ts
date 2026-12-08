@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test';
 
-import { BasePage } from './base.page';
+import { BasePage } from '@super-apps/test-package';
 
 export class DecisionDialog extends BasePage {
   readonly dialog: Locator;

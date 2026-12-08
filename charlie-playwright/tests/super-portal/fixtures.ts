@@ -1,9 +1,11 @@
 import type { Page } from '@playwright/test';
-import { createBdd, test as base } from 'playwright-bdd';
+import { certificate, type SignedInUser, signedInUserFixture, type SignedOutUser, signedOutUserFixture, test as base, testDataFixture } from '@super-apps/test-package';
+import { createBdd } from 'playwright-bdd';
 
 import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
-import { newUserContext, openSignedOut, signIn, type SignedInUser, type SignedOutUser } from './support/user-sign-in';
+import { type Account, account, type AccountName } from './support/accounts';
 import { AccessDeniedPage } from './pages/access-denied.page';
+import { AppSignInErrorPage } from './pages/app-sign-in-error.page';
 import { AlertsPage } from './pages/alerts.page';
 import { AllRequestsPage } from './pages/all-requests.page';
 import { AnnouncementPage } from './pages/announcement.page';
@@ -49,10 +51,23 @@ function createPortalPages(page: Page) {
     deleteAnnouncementDialog: new ConfirmDialog(page, 'Delete announcement'),
     settingsPage: new SettingsPage(page),
     accessDeniedPage: new AccessDeniedPage(page),
+    appSignInErrorPage: new AppSignInErrorPage(page),
   };
 }
 
 type PortalPages = ReturnType<typeof createPortalPages>;
+
+function signedInAs(accountName: AccountName) {
+  const userAccount = account(accountName);
+  return signedInUserFixture({
+    account: userAccount,
+    certificate: certificate(userAccount.username),
+    createPages: createPortalPages,
+    signedIn: (pages) => pages.navbarPage.userMenuButton,
+    signedInAs: userAccount.name,
+    appSignInError: (pages) => pages.appSignInErrorPage.errorMessageText,
+  });
+}
 
 interface PortalScenarioContext {
   requestNumber: string;
@@ -60,44 +75,26 @@ interface PortalScenarioContext {
 }
 
 type PortalFixtures = {
-  standardUser: SignedInUser<PortalPages>;
-  adminUser: SignedInUser<PortalPages>;
-  standardSideUser: SignedInUser<PortalPages>;
+  standardUser: SignedInUser<PortalPages, Account>;
+  adminUser: SignedInUser<PortalPages, Account>;
+  standardSideUser: SignedInUser<PortalPages, Account>;
   signedOutUser: SignedOutUser<PortalPages>;
   scenarioContext: PortalScenarioContext;
 };
 
 export const test = base.extend<PortalFixtures>({
-  standardUser: async ({ browser, baseURL }, use) => {
-    const browserContext = await newUserContext(browser, 'standard');
-    const standardUser = await signIn(browserContext, 'standard', createPortalPages, baseURL);
-    await use(standardUser);
-    await browserContext.close();
-  },
+  standardUser: signedInAs('standard'),
 
-  adminUser: async ({ browser, baseURL }, use) => {
-    const browserContext = await newUserContext(browser, 'admin');
-    const adminUser = await signIn(browserContext, 'admin', createPortalPages, baseURL);
-    await use(adminUser);
-    await browserContext.close();
-  },
+  adminUser: signedInAs('admin'),
 
   standardSideUser: async ({ browser, baseURL }, use, testInfo) => {
     if (!testInfo.tags.includes('@side-account')) {
       throw new SideAccountTagMissingError();
     }
-    const browserContext = await newUserContext(browser, 'standard-side');
-    const standardSideUser = await signIn(browserContext, 'standard-side', createPortalPages, baseURL);
-    await use(standardSideUser);
-    await browserContext.close();
+    await signedInAs('standard-side')({ browser, baseURL }, use);
   },
 
-  signedOutUser: async ({ browser }, use) => {
-    const browserContext = await newUserContext(browser, 'standard');
-    const signedOutUser = await openSignedOut(browserContext, createPortalPages);
-    await use(signedOutUser);
-    await browserContext.close();
-  },
+  signedOutUser: signedOutUserFixture({ certificate: certificate(account('standard').username), createPages: createPortalPages }),
 
   scenarioContext: async ({}, use) => {
     await use({} as PortalScenarioContext);
@@ -106,4 +103,4 @@ export const test = base.extend<PortalFixtures>({
 
 export const { Given, When, Then } = createBdd(test);
 
-export { expect } from '@playwright/test';
+export { expect } from '@super-apps/test-package';

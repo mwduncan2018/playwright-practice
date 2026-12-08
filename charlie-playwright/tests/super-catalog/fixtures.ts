@@ -1,11 +1,13 @@
 import type { Download, Page } from '@playwright/test';
-import { createBdd, test as base } from 'playwright-bdd';
+import { certificate, type SignedInUser, signedInUserFixture, type SignedOutUser, signedOutUserFixture, test as base, testDataFixture } from '@super-apps/test-package';
+import { createBdd } from 'playwright-bdd';
 
 import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
-import { newUserContext, openSignedOut, signIn, type SignedInUser, type SignedOutUser } from './support/user-sign-in';
+import { type Account, account, type AccountName } from './support/accounts';
 import { AccessDeniedPage } from './pages/access-denied.page';
 import { ActivityLogPage } from './pages/activity-log.page';
 import { AlertsPage } from './pages/alerts.page';
+import { AppSignInErrorPage } from './pages/app-sign-in-error.page';
 import { CategoriesPage } from './pages/categories.page';
 import { CategoryDialog } from './pages/category.dialog';
 import { ConfirmDialog } from './pages/confirm.dialog';
@@ -32,11 +34,24 @@ function createCatalogPages(page: Page) {
     deleteCategoryDialog: new ConfirmDialog(page, 'Delete category'),
     activityLogPage: new ActivityLogPage(page),
     accessDeniedPage: new AccessDeniedPage(page),
+    appSignInErrorPage: new AppSignInErrorPage(page),
     signedOutPage: new SignedOutPage(page),
   };
 }
 
 type CatalogPages = ReturnType<typeof createCatalogPages>;
+
+function signedInAs(accountName: AccountName) {
+  const userAccount = account(accountName);
+  return signedInUserFixture({
+    account: userAccount,
+    certificate: certificate(userAccount.username),
+    createPages: createCatalogPages,
+    signedIn: (pages) => pages.navbarPage.userMenuButton,
+    signedInAs: userAccount.name,
+    appSignInError: (pages) => pages.appSignInErrorPage.errorMessageText,
+  });
+}
 
 interface CatalogScenarioContext {
   csvDownload: Download;
@@ -44,49 +59,29 @@ interface CatalogScenarioContext {
 }
 
 type CatalogFixtures = {
-  standardUser: SignedInUser<CatalogPages>;
-  adminUser: SignedInUser<CatalogPages>;
-  standardSideUser: SignedInUser<CatalogPages>;
+  standardUser: SignedInUser<CatalogPages, Account>;
+  adminUser: SignedInUser<CatalogPages, Account>;
+  standardSideUser: SignedInUser<CatalogPages, Account>;
   signedOutUser: SignedOutUser<CatalogPages>;
   testProduct: TestProduct;
   scenarioContext: CatalogScenarioContext;
 };
 
 export const test = base.extend<CatalogFixtures>({
-  standardUser: async ({ browser, baseURL }, use) => {
-    const browserContext = await newUserContext(browser, 'standard');
-    const standardUser = await signIn(browserContext, 'standard', createCatalogPages, baseURL);
-    await use(standardUser);
-    await browserContext.close();
-  },
+  standardUser: signedInAs('standard'),
 
-  adminUser: async ({ browser, baseURL }, use) => {
-    const browserContext = await newUserContext(browser, 'admin');
-    const adminUser = await signIn(browserContext, 'admin', createCatalogPages, baseURL);
-    await use(adminUser);
-    await browserContext.close();
-  },
+  adminUser: signedInAs('admin'),
 
   standardSideUser: async ({ browser, baseURL }, use, testInfo) => {
     if (!testInfo.tags.includes('@side-account')) {
       throw new SideAccountTagMissingError();
     }
-    const browserContext = await newUserContext(browser, 'standard-side');
-    const standardSideUser = await signIn(browserContext, 'standard-side', createCatalogPages, baseURL);
-    await use(standardSideUser);
-    await browserContext.close();
+    await signedInAs('standard-side')({ browser, baseURL }, use);
   },
 
-  signedOutUser: async ({ browser }, use) => {
-    const browserContext = await newUserContext(browser, 'standard');
-    const signedOutUser = await openSignedOut(browserContext, createCatalogPages);
-    await use(signedOutUser);
-    await browserContext.close();
-  },
+  signedOutUser: signedOutUserFixture({ certificate: certificate(account('standard').username), createPages: createCatalogPages }),
 
-  testProduct: async ({}, use) => {
-    await use(newTestProduct());
-  },
+  testProduct: testDataFixture(newTestProduct),
 
   scenarioContext: async ({}, use) => {
     await use({} as CatalogScenarioContext);
@@ -95,4 +90,4 @@ export const test = base.extend<CatalogFixtures>({
 
 export const { Given, When, Then } = createBdd(test);
 
-export { expect } from '@playwright/test';
+export { expect } from '@super-apps/test-package';
