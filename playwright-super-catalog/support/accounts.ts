@@ -6,7 +6,7 @@ export interface Account {
   readonly name: string;
 }
 
-export const ACCOUNTS = {
+const ACCOUNTS = {
   admin: { role: 'admin', username: 'admin1', name: 'Admin One' },
   standard: { role: 'standard', username: 'standard1', name: 'Standard One' },
   'standard-side': { role: 'standard', username: 'standard2', name: 'Standard Two' },
