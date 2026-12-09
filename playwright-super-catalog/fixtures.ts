@@ -1,5 +1,5 @@
-import type { Download, Page } from '@playwright/test';
-import { certificate, type SignedInUser, signedInUserFixture, type SignedOutUser, signedOutUserFixture, test as base, testDataFixture } from '@super-apps/test-package';
+import type { Browser, BrowserContext, Download, Page } from '@playwright/test';
+import { certificate, newCertificateContext, signInWithCertificate, test as base } from '@super-apps/test-package';
 import { createBdd } from 'playwright-bdd';
 
 import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
@@ -41,16 +41,33 @@ function createCatalogPages(page: Page) {
 
 type CatalogPages = ReturnType<typeof createCatalogPages>;
 
-function signedInAs(accountName: AccountName) {
+interface SignedOutCatalogUser extends CatalogPages {
+  page: Page;
+}
+
+interface CatalogUser extends SignedOutCatalogUser {
+  account: Account;
+}
+
+function newUserContext(browser: Browser, accountName: AccountName): Promise<BrowserContext> {
+  return newCertificateContext(browser, certificate(account(accountName).username));
+}
+
+async function signIn(browserContext: BrowserContext, accountName: AccountName, baseURL: string | undefined): Promise<CatalogUser> {
   const userAccount = account(accountName);
-  return signedInUserFixture({
-    account: userAccount,
-    certificate: certificate(userAccount.username),
-    createPages: createCatalogPages,
-    signedIn: (pages) => pages.navbarPage.userMenuButton,
-    signedInAs: userAccount.name,
-    appSignInError: (pages) => pages.appSignInErrorPage.errorMessageText,
-  });
+  const page = await browserContext.newPage();
+  const catalogPages = createCatalogPages(page);
+  await signInWithCertificate(
+    page,
+    certificate(userAccount.username),
+    {
+      signedIn: catalogPages.navbarPage.userMenuButton,
+      signedInAs: userAccount.name,
+      appSignInError: catalogPages.appSignInErrorPage.errorMessageText,
+    },
+    baseURL,
+  );
+  return { ...catalogPages, page, account: userAccount };
 }
 
 interface CatalogScenarioContext {
@@ -59,29 +76,49 @@ interface CatalogScenarioContext {
 }
 
 type CatalogFixtures = {
-  standardUser: SignedInUser<CatalogPages, Account>;
-  adminUser: SignedInUser<CatalogPages, Account>;
-  standardSideUser: SignedInUser<CatalogPages, Account>;
-  signedOutUser: SignedOutUser<CatalogPages>;
+  standardUser: CatalogUser;
+  adminUser: CatalogUser;
+  standardSideUser: CatalogUser;
+  signedOutUser: SignedOutCatalogUser;
   testProduct: TestProduct;
   scenarioContext: CatalogScenarioContext;
 };
 
 export const test = base.extend<CatalogFixtures>({
-  standardUser: signedInAs('standard'),
+  standardUser: async ({ browser, baseURL }, use) => {
+    const browserContext = await newUserContext(browser, 'standard');
+    const standardUser = await signIn(browserContext, 'standard', baseURL);
+    await use(standardUser);
+    await browserContext.close();
+  },
 
-  adminUser: signedInAs('admin'),
+  adminUser: async ({ browser, baseURL }, use) => {
+    const browserContext = await newUserContext(browser, 'admin');
+    const adminUser = await signIn(browserContext, 'admin', baseURL);
+    await use(adminUser);
+    await browserContext.close();
+  },
 
   standardSideUser: async ({ browser, baseURL }, use, testInfo) => {
     if (!testInfo.tags.includes('@side-account')) {
       throw new SideAccountTagMissingError();
     }
-    await signedInAs('standard-side')({ browser, baseURL }, use);
+    const browserContext = await newUserContext(browser, 'standard-side');
+    const standardSideUser = await signIn(browserContext, 'standard-side', baseURL);
+    await use(standardSideUser);
+    await browserContext.close();
   },
 
-  signedOutUser: signedOutUserFixture({ certificate: certificate(account('standard').username), createPages: createCatalogPages }),
+  signedOutUser: async ({ browser }, use) => {
+    const browserContext = await newUserContext(browser, 'standard');
+    const page = await browserContext.newPage();
+    await use({ ...createCatalogPages(page), page });
+    await browserContext.close();
+  },
 
-  testProduct: testDataFixture(newTestProduct),
+  testProduct: async ({}, use) => {
+    await use(newTestProduct());
+  },
 
   scenarioContext: async ({}, use) => {
     await use({} as CatalogScenarioContext);

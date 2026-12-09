@@ -1,7 +1,7 @@
 {
   "name": "@super-apps/test-package",
-  "version": "2.0.1",
-  "description": "What every Super Apps test repo shares: the Playwright config, run history reporter, certificate sign-in through Keycloak, fixture builders, base page objects and test data helpers",
+  "version": "3.0.0",
+  "description": "What every Super Apps test repo shares: the Playwright config, run history reporter, certificate sign-in through Keycloak, base page objects and test data helpers",
   "type": "commonjs",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",

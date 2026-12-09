@@ -8,7 +8,7 @@ both test repos install. The three Playwright folders stand in for separate repo
 | --- | --- | --- |
 | `playwright-super-catalog/` | Super Catalog's Playwright tests, as Gherkin scenarios with playwright-bdd | In progress, see [playwright-super-catalog/README.md](playwright-super-catalog/README.md) |
 | `playwright-super-portal/` | Super Portal's Playwright tests, as Gherkin scenarios with playwright-bdd | In progress, see [playwright-super-portal/README.md](playwright-super-portal/README.md) |
-| `playwright-package/` | `@super-apps/test-package`, which both test repos install: config, reporter, sign-in, fixture builders, base pages | See [playwright-package/README.md](playwright-package/README.md) |
+| `playwright-package/` | `@super-apps/test-package`, which both test repos install: config, reporter, certificate sign-in, base pages | See [playwright-package/README.md](playwright-package/README.md) |
 | `super-catalog/` | Super Catalog: React front end, FastAPI back end | Ready at http://localhost:3001 |
 | `super-portal/` | Super Portal: React front end, FastAPI back end | Ready at http://localhost:3002 |
 
