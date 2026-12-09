@@ -133,4 +133,4 @@ about sign-in in `localStorage`. Where they differ, or guess, it's listed here.
 
 ## Model comparison
 
-How two AI models did at turning the test plans into Gherkin and tests: see [LUNA-vs-SOL.md](LUNA-vs-SOL.md).
+How two AI models did at turning the test plans into Gherkin and tests: see [LUNA_VS_SOL.md](LUNA_VS_SOL.md).

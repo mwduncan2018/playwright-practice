@@ -12,7 +12,7 @@ the test package in `playwright-package`.
 Super Catalog runs in the repo's local Docker environment at `http://localhost:3001/` and signs in
 through its Keycloak, with a client certificate and no password. Start it from the repo root with
 `docker compose up -d --wait`, which also creates the certificates (see `pki/README.md` at the repo
-root). The tests follow the manual test plan, `super-catalog-test-plan.md`. It's Markdown, so GitHub
+root). The tests follow the manual test plan, `SUPER_CATALOG_TEST_PLAN.md`. It's Markdown, so GitHub
 shows it as a page, and each ID in its Cases table links to its case.
 
 ## The test package
@@ -325,7 +325,7 @@ and nothing is saved between tests: there's no setup project and no saved sessio
 sends it straight back. Before the first step runs, the fixture waits for the user menu to show the
 expected account's name. If sign-in fails, it says why: what Keycloak's, the app's or
 `oauth2-proxy`'s error page says, or that the app or Keycloak isn't answering. See
-[multi-user-pki-auth.md](multi-user-pki-auth.md) for why the tests sign in this way, how it runs in
+[MULTI_USER_PKI_AUTH.md](MULTI_USER_PKI_AUTH.md) for why the tests sign in this way, how it runs in
 parallel, and when to change it.
 
 The step files import `When`, `Then` and `expect` from `fixtures.ts`. A step asks for
@@ -357,5 +357,5 @@ any other test. A test that has to change the user's own data uses `standardSide
 within one run: when you shard, run the `side-accounts` project as a job of its own, and give every
 job that runs it against the same environment the same GitLab `resource_group` (a plain name, such
 as `side-accounts-staging`), so pipelines and browser matrices take turns. See
-[multi-user-pki-auth.md](multi-user-pki-auth.md) for pipelines in other projects. A test that uses
+[MULTI_USER_PKI_AUTH.md](MULTI_USER_PKI_AUTH.md) for pipelines in other projects. A test that uses
 `standardSideUser` without the tag fails straight away, before it opens a browser.

@@ -1,6 +1,6 @@
-# Keeping user-fixtures-example.md current
+# Keeping USER_FIXTURES_EXAMPLE.md current
 
-[user-fixtures-example.md](user-fixtures-example.md) is the code a new consumer repo copies to set up its users. It's
+[USER_FIXTURES_EXAMPLE.md](USER_FIXTURES_EXAMPLE.md) is the code a new consumer repo copies to set up its users. It's
 Markdown, so nothing compiles or runs it, and it goes out of date without anyone noticing. This file says when to
 update it and how to check it before a release.
 
@@ -23,7 +23,7 @@ A change inside a function that consumers don't see, such as a better error mess
 
 1. Make the change in `src/`, then run `npm run typecheck` and `npm run lint`.
 2. Update both consumers' `fixtures.ts` to match, and run their scenarios. They're the working reference.
-3. Make the same change in `user-fixtures-example.md`: the code blocks, the "What the package gives you" table, the
+3. Make the same change in `USER_FIXTURES_EXAMPLE.md`: the code blocks, the "What the package gives you" table, the
    `.env` lines and the "What to change" table.
 4. Check that the example's code compiles, as below.
 5. Release the package as usual (see the README's "Releasing a version"), in the same commit as the example.

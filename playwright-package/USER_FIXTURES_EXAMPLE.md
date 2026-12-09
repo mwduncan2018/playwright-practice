@@ -171,5 +171,5 @@ ends, each fixture closes its browser.
 ## Keeping this file right
 
 This file isn't compiled or tested, so it's updated with every change to the package's sign-in. See
-[updating-user-fixtures-example.md](updating-user-fixtures-example.md) for when and how. If it ever disagrees with
+[UPDATING_USER_FIXTURES_EXAMPLE.md](UPDATING_USER_FIXTURES_EXAMPLE.md) for when and how. If it ever disagrees with
 `playwright-super-catalog/fixtures.ts`, that file is right.
