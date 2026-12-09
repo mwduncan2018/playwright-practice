@@ -15,6 +15,21 @@ The package gives you three things:
 Everything else below is the consumer's own. For a working example, see
 `playwright-super-catalog/fixtures.ts` and `playwright-super-portal/fixtures.ts`.
 
+## Names in this example
+
+The example uses this repo's names. Swap in yours:
+
+| What | Here |
+| --- | --- |
+| The package's npm name | `@super-apps/test-package` |
+| Keycloak's address, the certificate folder and the passphrase | `TEST_KEYCLOAK_URL`, `TEST_CERTIFICATE_FOLDER`, `TEST_CERTIFICATE_PASSPHRASE` |
+| The page object with the signed-in user menu | `NavbarPage`, with `userMenuButton` |
+| The page object for the app's own sign-in error | `AppSignInErrorPage`, with `errorMessageText` |
+
+If your package doesn't have certificate sign-in yet, start with
+[CERTIFICATE_SIGN_IN_GUIDE.md](CERTIFICATE_SIGN_IN_GUIDE.md), which builds the package's side and has a fuller name
+map to fill in.
+
 ## 1. The certificates and `.env`
 
 Commit each account's encrypted certificate as `certs/<username>.pfx`, and set these variables. Locally they go in
