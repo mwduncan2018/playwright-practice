@@ -1,7 +1,5 @@
 import path from 'node:path';
 
-import { requiredVariable } from '../environment';
-
 export interface Certificate {
   username: string;
   pfxPath: string;
@@ -9,14 +7,13 @@ export interface Certificate {
 }
 
 export function certificate(username: string): Certificate {
-  const certificateFolder = requiredVariable('TEST_CERTIFICATE_FOLDER');
   return {
     username,
-    pfxPath: path.join(certificateFolder, `${username}.pfx`),
-    passphrase: requiredVariable('TEST_CERTIFICATE_PASSPHRASE'),
+    pfxPath: path.join(process.env.TEST_CERTIFICATE_FOLDER!, `${username}.pfx`),
+    passphrase: process.env.TEST_CERTIFICATE_PASSPHRASE!,
   };
 }
 
 export function keycloakOrigin(): string {
-  return new URL(requiredVariable('TEST_KEYCLOAK_URL')).origin;
+  return new URL(process.env.TEST_KEYCLOAK_URL!).origin;
 }
