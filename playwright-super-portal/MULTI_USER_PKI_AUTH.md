@@ -36,7 +36,7 @@ fixture:
 2. Opens a page, builds the app's page objects on it, and goes to `/` (`signIn()`). `oauth2-proxy` sends the
    browser to Keycloak, which reads the certificate and sends it back signed in.
 3. Checks that the user menu shows the account's name. If sign-in fails, that check fails, and the failure's
-   screenshot and trace in the HTML report show why: Keycloak's error page, `oauth2-proxy`'s, or the app's.
+   trace in the HTML report shows why: Keycloak's error page, `oauth2-proxy`'s, or the app's.
 4. Hands the user, `{ ...pages, page, account }`, to the steps with `use`, then closes the context after
    the scenario.
 

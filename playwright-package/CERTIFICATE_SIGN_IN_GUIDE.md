@@ -26,6 +26,7 @@ the `playwright-practice` repo.
 | Does Keycloak show a "You will be logged in as …" page? | Each consumer's `signIn()` needs a step that selects Continue |
 | Is Keycloak's HTTPS certificate trusted by the test machines? | If not, the config needs `use.ignoreHTTPSErrors: true` |
 | Which Playwright version do the repos use? | `clientCertificates` needs Playwright 1.46 or later |
+| Does Keycloak limit how many sessions one user can have at once? | Every test signs its users in afresh, so tests running at the same time sign the same account in many times. With a limit, run fewer tests at once, or give them different accounts. |
 
 ## 2. This repo's names, and yours
 
@@ -123,6 +124,22 @@ if (process.env.TEST_CERTIFICATE_FOLDER) {
 If your config works out the repo's folder from `process.cwd()`, have each consumer pass its own folder instead
 (`yourConfigFunction(__dirname)`), or runs started from VS Code look in the wrong folder.
 
+### The config: what sign-in relies on
+
+```ts
+use: {
+  baseURL: process.env.TEST_APP_URL,
+  trace: 'retain-on-failure',
+},
+```
+
+- `baseURL`: each consumer's `signIn()` goes to `/`, so this must be the app's address.
+- `trace`: a failed sign-in is diagnosed from the failure's trace, which shows every page the user's browser visited,
+  so keep traces of failed tests. Playwright's failure screenshots don't help here: sign-in runs while the fixture is
+  set up, before any step, and Playwright takes those screenshots only when a step fails. This repo sets
+  `TEST_TRACE=retain-on-failure` in `.env`; its config's default, `on-first-retry`, records nothing without retries.
+- `ignoreHTTPSErrors: true`, only if Keycloak's HTTPS certificate isn't trusted by the test machines.
+
 ### `package.json`
 
 `@playwright/test` and `playwright-bdd` must be peer dependencies, so each consumer has one copy of each. Two copies of
@@ -145,7 +162,8 @@ checking and autocomplete for these functions.
 
 1. **The package:** `certificate.ts`, the export and the config line. Type-check and lint.
 2. **One consumer:** its certificates and `.env`, `support/accounts.ts` and `fixtures.ts`, from
-   [USER_FIXTURES_EXAMPLE.md](USER_FIXTURES_EXAMPLE.md).
+   [USER_FIXTURES_EXAMPLE.md](USER_FIXTURES_EXAMPLE.md). In its pipeline, set the three sign-in variables as CI
+   variables, with the passphrase masked.
 3. **One scenario:** a step that asks for one user and does one thing. Run it alone.
 4. **Then the rest:** more users, then more scenarios.
 
@@ -173,6 +191,6 @@ yarn playwright test --grep "@smoke"
 | `ENOENT: no such file or directory, open '…\<username>.pfx'` | The file isn't there: check the certificate folder variable and the file names |
 | `browser.newContext: Failed to load client certificate: mac verify failure` | The passphrase is wrong, or the file is PEM rather than `.pfx` |
 | `page.goto: net::ERR_ABORTED` | The browser had no certificate for Keycloak's address: check `TEST_KEYCLOAK_URL` |
-| `Signed in as <name>.` failed, with the user menu never found | Sign-in didn't finish. Open the failure's screenshot or trace in the HTML report: Keycloak's error page means it refused the certificate, oauth2-proxy's means the proxy failed, the app's own page means the app refused the user, and a confirmation page means `signIn()` needs to select Continue. |
+| `Signed in as <name>.` failed, with the user menu never found | Sign-in didn't finish. Open the failure's trace in the HTML report: Keycloak's error page means it refused the certificate, oauth2-proxy's means the proxy failed, the app's own page means the app refused the user, and a confirmation page means `signIn()` needs to select Continue. If the app is still loading, the check's 5 seconds were too short for that environment: give it a timeout, such as `toContainText(userAccount.name, { timeout: 15_000 })`. |
 | `Signed in as <name>.` failed, with a different name | Sign-in worked, but as someone else: the certificate is matched to the wrong account |
 | A type error on `clientCertificates` | Playwright is older than 1.46 |

@@ -31,7 +31,7 @@ If your package doesn't have certificate sign-in yet, start with
 ## 1. The certificates and `.env`
 
 Commit each account's encrypted certificate as `certs/<username>.pfx`, and set these variables. Locally they go in
-`.env`; in a pipeline the passphrase is a masked variable.
+`.env`; in a pipeline they're CI variables, with the passphrase masked.
 
 ```bash
 TEST_KEYCLOAK_URL=https://keycloak.example.com
@@ -40,6 +40,11 @@ TEST_CERTIFICATE_PASSPHRASE=the certificates' passphrase
 ```
 
 `TEST_CERTIFICATE_FOLDER` is relative to the repo: the package's config turns it into a full path.
+
+Two lines keep this safe in git:
+
+- `.gitignore`: `.env`, so the passphrase is never committed.
+- `.gitattributes`: `*.pfx binary`, so line-ending conversion can never change a certificate file.
 
 ## 2. `support/accounts.ts`
 
@@ -160,7 +165,7 @@ ends, each fixture closes its browser.
 
 ## When sign-in fails
 
-The `Signed in as …` check fails. Open the failure's screenshot or trace in the HTML report to see why: Keycloak's
+The `Signed in as …` check fails. Open the failure's trace in the HTML report to see why: Keycloak's
 error page means it refused the certificate, oauth2-proxy's error page means the proxy failed, and the app's own page
 means the app refused the user. A wrong certificate path or passphrase fails earlier, at `newCertificateContext()`,
 with Playwright's "Failed to load client certificate".
