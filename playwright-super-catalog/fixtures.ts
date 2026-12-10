@@ -1,5 +1,5 @@
 import type { Download, Page } from '@playwright/test';
-import { certificate, type SignedInUser, signedInUserFixture, type SignedOutUser, signedOutUserFixture, test as base, testDataFixture } from '@super-apps/test-package';
+import { certificate, type SignedInUser, signedInUserFixture, test as base, testDataFixture } from '@super-apps/test-package';
 import { createBdd } from 'playwright-bdd';
 
 import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
@@ -62,7 +62,6 @@ type CatalogFixtures = {
   standardUser: SignedInUser<CatalogPages, Account>;
   adminUser: SignedInUser<CatalogPages, Account>;
   standardSideUser: SignedInUser<CatalogPages, Account>;
-  signedOutUser: SignedOutUser<CatalogPages>;
   testProduct: TestProduct;
   scenarioContext: CatalogScenarioContext;
 };
@@ -78,8 +77,6 @@ export const test = base.extend<CatalogFixtures>({
     }
     await signedInAs('standard-side')({ browser, baseURL }, use);
   },
-
-  signedOutUser: signedOutUserFixture({ certificate: certificate(account('standard').username), createPages: createCatalogPages }),
 
   testProduct: testDataFixture(newTestProduct),
 

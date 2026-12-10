@@ -10,7 +10,7 @@ way a work repo installs the published package.
 | ----------------- | --------------------------------------------------------------------------------------------------------------- |
 | `config/`         | `definePlaywrightConfig()`, which makes every repo's Playwright config, driven by the `TEST_*` environment variables |
 | `reporters/`      | The run history reporter, which keeps each local run's report in the repo's `playwright-history`                 |
-| `fixtures/`       | `test` and `expect`, and the fixture builders `signedInUserFixture()`, `signedOutUserFixture()` and `testDataFixture()` |
+| `fixtures/`       | `test` and `expect`, and the fixture builders `signedInUserFixture()` and `testDataFixture()` |
 | `auth/`           | Certificate sign-in through Keycloak: `certificate()`, `newCertificateContext()`, `signInWithCertificate()` and their errors |
 | `pages/`          | `BasePage`, which every page object extends, and `KeycloakPage` and `OAuth2ProxyPage`                            |
 | `test-data/`      | `uniqueSuffix()` and `dateFromToday()`                                                                           |
@@ -25,7 +25,7 @@ account, its certificate, the app's page objects and its user menu to `signedInU
 
 ## How a consumer uses it
 
-- `package.json` installs a packed version: `"@super-apps/test-package": "file:../playwright-package/releases/super-apps-test-package-3.1.0.tgz"`.
+- `package.json` installs a packed version: `"@super-apps/test-package": "file:../playwright-package/releases/super-apps-test-package-4.0.0.tgz"`.
 - `playwright.config.ts` is two lines, and passes the repo's own folder:
 
   ```ts

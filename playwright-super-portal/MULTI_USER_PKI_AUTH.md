@@ -42,9 +42,6 @@ objects, its user menu and its "couldn't sign you in" message. The fixture the b
 5. Hands the user, `{ ...pages, page, account }`, to the steps with `use`, then closes the context after
    the scenario.
 
-`signedOutUser`, from `signedOutUserFixture()`, gets the standard account's certificate but doesn't open the app, so a sign-in
-scenario controls the first visit.
-
 When bddgen writes a scenario's test, it lists every fixture the scenario's steps use. So each
 scenario signs in only the users its steps ask for, and all of them before its first step.
 
@@ -58,7 +55,6 @@ The accounts are in `ACCOUNTS` in `support/accounts.ts`. Each one's `.pfx` is in
 | `standardUser`     | `standard`      | `standard1` | Most tests: shared by many tests at the same time                |
 | `adminUser`        | `admin`         | `admin1`    | Admin tests: also shared                                         |
 | `standardSideUser` | `standard-side` | `standard2` | A test that changes the user's own data. Tag it `@side-account`  |
-| `signedOutUser`    | `standard`      | `standard1` | A test that signs in itself: certificate, blank page             |
 
 ## Parallel runs
 

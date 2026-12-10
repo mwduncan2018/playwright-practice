@@ -13,7 +13,6 @@ a fixture, so each user is one line in your `fixtures.ts`:
 | `newCertificateContext(browser, certificate)` | Opens a new browser context with the certificate attached, for `TEST_KEYCLOAK_URL`'s address only |
 | `signInWithCertificate(page, certificate, checks, baseURL)` | Goes to the app, lets Keycloak sign the user in, waits for the app to show it's signed in, and explains any refusal |
 | `signedInUserFixture(options)` | Returns a fixture that opens a browser with the certificate, builds your page objects, signs in with the two functions above, hands the user to the scenario, and closes the browser afterwards |
-| `signedOutUserFixture(options)` | The same without signing in, for scenarios that test signing in |
 | `testDataFixture(create)` | Returns a fixture that gives each scenario fresh test data from your `create` function |
 
 Everything else below is the consumer's own. For a working example, see
@@ -79,7 +78,7 @@ shows in its user menu once that user is signed in.
 
 ```ts
 import type { Page } from '@playwright/test';
-import { certificate, type SignedInUser, signedInUserFixture, type SignedOutUser, signedOutUserFixture, test as base } from '@super-apps/test-package';
+import { certificate, type SignedInUser, signedInUserFixture, test as base } from '@super-apps/test-package';
 import { createBdd } from 'playwright-bdd';
 
 import { type Account, account, type AccountName } from './support/accounts';
@@ -110,7 +109,6 @@ function signedInAs(accountName: AccountName) {
 type AppFixtures = {
   standardUser: SignedInUser<AppPages, Account>;
   adminUser: SignedInUser<AppPages, Account>;
-  signedOutUser: SignedOutUser<AppPages>;
 };
 
 export const test = base.extend<AppFixtures>({
@@ -118,7 +116,6 @@ export const test = base.extend<AppFixtures>({
 
   adminUser: signedInAs('admin'),
 
-  signedOutUser: signedOutUserFixture({ certificate: certificate(account('standard').username), createPages: createAppPages }),
 });
 
 export const { Given, When, Then } = createBdd(test);
@@ -136,10 +133,8 @@ export { expect } from '@super-apps/test-package';
 | `signedInAs` | The text that locator must contain for this user. Leave it out to skip the check. |
 | `appSignInError` | How to find your app's own "couldn't sign you in" message. Leave it out if it has none. |
 | The user fixtures | One line per account your scenarios use: `fixtureName: signedInAs('accountName')` |
-| `signedOutUser` | Keep it if a scenario tests signing in: the browser has a certificate but hasn't opened the app |
 
-`SignedInUser<AppPages, Account>` is your page objects plus `page` and `account`; `SignedOutUser<AppPages>` is your
-page objects plus `page`. Add your other fixtures, such as test data made with `testDataFixture(newTestProduct)` or a
+`SignedInUser<AppPages, Account>` is your page objects plus `page` and `account`. Add your other fixtures, such as test data made with `testDataFixture(newTestProduct)` or a
 `scenarioContext`, to `AppFixtures` and `base.extend`, then call `createBdd(test)` last, so steps see every fixture.
 
 ## How a scenario uses a user

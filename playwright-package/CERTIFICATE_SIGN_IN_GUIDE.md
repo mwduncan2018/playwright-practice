@@ -280,7 +280,7 @@ Then use `certificate.certPath` wherever the errors and messages used `pfxPath`.
 
 ### `src/fixtures/user-fixtures.ts`
 
-The fixture builders. Each takes what only the consumer knows (the account, its certificate, how to build its page
+The fixture builder. It takes what only the consumer knows (the account, its certificate, how to build its page
 objects and how to find its signed-in locator) and returns a fixture that uses the two sign-in functions above. That
 lets a consumer write each user as one line, such as `adminUser: signedInAs('admin')`; see
 [USER_FIXTURES_EXAMPLE.md](USER_FIXTURES_EXAMPLE.md).
@@ -293,8 +293,6 @@ import { newCertificateContext, signInWithCertificate } from '../auth/sign-in';
 
 export type SignedInUser<Pages, Account> = Pages & { page: Page; account: Account };
 
-export type SignedOutUser<Pages> = Pages & { page: Page };
-
 export interface SignedInUserOptions<Pages, Account> {
   account: Account;
   certificate: Certificate;
@@ -302,11 +300,6 @@ export interface SignedInUserOptions<Pages, Account> {
   signedIn: (pages: Pages) => Locator;
   signedInAs?: string;
   appSignInError?: (pages: Pages) => Locator;
-}
-
-export interface SignedOutUserOptions<Pages> {
-  certificate: Certificate;
-  createPages: (page: Page) => Pages;
 }
 
 export function signedInUserFixture<Pages, Account>(options: SignedInUserOptions<Pages, Account>) {
@@ -321,15 +314,6 @@ export function signedInUserFixture<Pages, Account>(options: SignedInUserOptions
       baseURL,
     );
     await use({ ...pages, page, account: options.account });
-    await browserContext.close();
-  };
-}
-
-export function signedOutUserFixture<Pages>(options: SignedOutUserOptions<Pages>) {
-  return async ({ browser }: { browser: Browser }, use: (user: SignedOutUser<Pages>) => Promise<void>) => {
-    const browserContext = await newCertificateContext(browser, options.certificate);
-    const page = await browserContext.newPage();
-    await use({ ...options.createPages(page), page });
     await browserContext.close();
   };
 }
@@ -365,7 +349,7 @@ export { SignInError } from './auth/errors/sign-in.error';
 export { newCertificateContext, type SignInChecks, signInWithCertificate } from './auth/sign-in';
 export { expect, test } from './fixtures/fixtures';
 export { testDataFixture } from './fixtures/test-data-fixture';
-export { type SignedInUser, signedInUserFixture, type SignedInUserOptions, type SignedOutUser, signedOutUserFixture, type SignedOutUserOptions } from './fixtures/user-fixtures';
+export { type SignedInUser, signedInUserFixture, type SignedInUserOptions } from './fixtures/user-fixtures';
 export { BasePage } from './pages/base.page';
 export { KeycloakPage } from './pages/keycloak.page';
 export { OAuth2ProxyPage } from './pages/oauth2-proxy.page';

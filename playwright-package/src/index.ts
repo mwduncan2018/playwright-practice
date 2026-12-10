@@ -4,7 +4,7 @@ export { SignInError } from './auth/errors/sign-in.error';
 export { newCertificateContext, type SignInChecks, signInWithCertificate } from './auth/sign-in';
 export { expect, test } from './fixtures/fixtures';
 export { testDataFixture } from './fixtures/test-data-fixture';
-export { type SignedInUser, signedInUserFixture, type SignedInUserOptions, type SignedOutUser, signedOutUserFixture, type SignedOutUserOptions } from './fixtures/user-fixtures';
+export { type SignedInUser, signedInUserFixture, type SignedInUserOptions } from './fixtures/user-fixtures';
 export { BasePage } from './pages/base.page';
 export { KeycloakPage } from './pages/keycloak.page';
 export { OAuth2ProxyPage } from './pages/oauth2-proxy.page';

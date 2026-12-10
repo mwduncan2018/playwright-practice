@@ -56,7 +56,7 @@ with Playwright's own test runner.
 - **One When per scenario, saying what the user does, not which button they click**:
   `When the admin user deletes the product`.
   Moving between pages and clicking controls is the step definition's job, written out there.
-- **Every step names its user**: the standard user, the admin user, the standard side user or the signed-out user.
+- **Every step names its user**: the standard user, the admin user or the standard side user.
   A Given that only makes data names none, such as
   `Given a category name no other category uses`.
 - **Then steps say what the user observes, and the exact text is in the check**: `Then the admin user is told the
@@ -227,8 +227,7 @@ await adminUser.productFormPage.createButton.click();
   `await adminUser.navbarPage.productsLink.click()`. The `NavbarPage` has a property for every link in
   its menu. A page the menu doesn't link to is opened from the page that does: the New product form from
   Products, and a request's page from its number on My requests or Approvals. Page objects have no `path`.
-  `page.goto` is only for a plan step that goes to an address, such as "Go to the address /products/new.",
-  and for the signed-out user's first visit.
+  `page.goto` is only for a plan step that goes to an address, such as "Go to the address /products/new.".
 - **A dialog that's still open blocks the navbar.** A submitted request wizard stays open until it's
   closed, so the plan selects Done before the user moves on.
 - **Methods only for dynamic tables and lists**: rows that come and go, found by a value a test
@@ -335,8 +334,7 @@ When('the admin user selects Approve for the request, enters the note, and selec
 ```
 
 Each user gets a fresh browser context of their own, with their account's certificate and every page
-object for the app on it. A signed-in user's browser opens on the app's home page, the Dashboard, so the navbar is there from the first step. The signed-out user's browser has the standard
-account's certificate and starts on a blank page so the sign-in scenario controls the first visit.
+object for the app on it. A signed-in user's browser opens on the app's home page, the Dashboard, so the navbar is there from the first step.
 Each also has their `page` and their `account` (such as `adminUser.account.name`). Playwright only opens browsers for the users a test asks for, and the
 trace shows every user's page.
 
@@ -345,7 +343,6 @@ trace shows every user's page.
 | `standardUser`     | standard1 | Most tests: shared by many tests at the same time                                 |
 | `adminUser`        | admin1    | Admin tests: also shared                                                          |
 | `standardSideUser` | standard2 | A test that changes the user's own data, such as Settings. Tag it `@side-account` |
-| `signedOutUser`    | standard1 | A test that signs in itself, such as the sign-in test: certificate, blank page    |
 
 Tests on a shared account run at the same time as each other, so they mustn't change anything stored
 for the user, such as settings or preferences. They create records with unique names and check only

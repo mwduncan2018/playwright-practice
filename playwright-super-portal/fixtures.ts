@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test';
-import { certificate, type SignedInUser, signedInUserFixture, type SignedOutUser, signedOutUserFixture, test as base, testDataFixture } from '@super-apps/test-package';
+import { certificate, type SignedInUser, signedInUserFixture, test as base, testDataFixture } from '@super-apps/test-package';
 import { createBdd } from 'playwright-bdd';
 
 import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
@@ -78,7 +78,6 @@ type PortalFixtures = {
   standardUser: SignedInUser<PortalPages, Account>;
   adminUser: SignedInUser<PortalPages, Account>;
   standardSideUser: SignedInUser<PortalPages, Account>;
-  signedOutUser: SignedOutUser<PortalPages>;
   scenarioContext: PortalScenarioContext;
 };
 
@@ -93,8 +92,6 @@ export const test = base.extend<PortalFixtures>({
     }
     await signedInAs('standard-side')({ browser, baseURL }, use);
   },
-
-  signedOutUser: signedOutUserFixture({ certificate: certificate(account('standard').username), createPages: createPortalPages }),
 
   scenarioContext: async ({}, use) => {
     await use({} as PortalScenarioContext);
