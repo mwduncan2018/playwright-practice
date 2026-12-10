@@ -12,7 +12,6 @@ Update it in the same change, before the release, whenever one of these changes:
 | --- | --- |
 | `certificate()`: its parameters, what it returns, or the file name it builds (`<username>.pfx`) | `src/auth/certificate.ts` |
 | `newCertificateContext()` or `signInWithCertificate()`: their parameters or return values | `src/auth/sign-in.ts` |
-| `signedInUserFixture()` or `testDataFixture()`: their options, or the user they hand over | `src/fixtures/user-fixtures.ts`, `src/fixtures/test-data-fixture.ts` |
 | `SignInChecks`: the fields a consumer passes (`signedIn`, `signedInAs`, `appSignInError`) | `src/auth/sign-in.ts` |
 | The environment variables sign-in reads: `TEST_KEYCLOAK_URL`, `TEST_CERTIFICATE_FOLDER`, `TEST_CERTIFICATE_PASSPHRASE` | `src/auth/certificate.ts`, `src/config/define-playwright-config.ts` |
 | What the package exports, such as `test`, `expect` or the sign-in functions | `src/index.ts` |

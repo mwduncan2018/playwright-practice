@@ -171,7 +171,7 @@ Checks follow Playwright's advice to [use web-first assertions](https://playwrig
 
 ## Users, sign-in and certificates
 
-- **Steps ask for users by name,** as fixtures. Each user has their own browser, with their account's client certificate and every page object on it, plus `page` and, once signed in, `account`. The package's fixture builder, `signedInUserFixture()`, owns how a user signs in; each repo makes its users with them in its `fixtures.ts`, with its accounts in `support/accounts.ts`. A new consumer repo starts from [playwright-package/USER_FIXTURES_EXAMPLE.md](playwright-package/USER_FIXTURES_EXAMPLE.md). A signed-in user's browser opens on the app's home page, so the navbar is there from the first step. See Playwright's [Testing multiple roles with POM fixtures](https://playwright.dev/docs/auth#testing-multiple-roles-with-pom-fixtures).
+- **Steps ask for users by name,** as fixtures. Each user has their own browser, with their account's client certificate and every page object on it, plus `page` and, once signed in, `account`. The package's `newCertificateContext()` and `signInWithCertificate()` own how a user signs in with a certificate; each repo writes its user fixtures out in its `fixtures.ts`, with its accounts in `support/accounts.ts`. A new consumer repo starts from [playwright-package/USER_FIXTURES_EXAMPLE.md](playwright-package/USER_FIXTURES_EXAMPLE.md). A signed-in user's browser opens on the app's home page, so the navbar is there from the first step. See Playwright's [Testing multiple roles with POM fixtures](https://playwright.dev/docs/auth#testing-multiple-roles-with-pom-fixtures).
 - **Sign in for every test, and save nothing.** Each scenario signs in the users it uses, in browser contexts of its own, so every test has its own Keycloak session and no test can expire or sign out another's. No setup project and no saved `storageState`. See [MULTI_USER_PKI_AUTH.md](playwright-super-catalog/MULTI_USER_PKI_AUTH.md) in either test repo.
 - **Shared accounts** (`standardUser`, `adminUser`) run in many tests at once. Those tests never change the user's stored data, such as settings.
 - **A scenario that changes the user's own data** uses `standardSideUser` and is tagged `@side-account`, which runs it on its own. That only holds within one run: when sharding, run the `side-accounts` project as a job of its own, and give every job that runs it against the same environment the same GitLab `resource_group` (a plain name, such as `side-accounts-staging`), so pipelines and browser matrices take turns. GitLab keeps resource groups per project.
@@ -181,7 +181,7 @@ Checks follow Playwright's advice to [use web-first assertions](https://playwrig
 
 ## Test data and parallel runs
 
-- Tests run side by side in one environment. Each scenario creates its own records with unique values, using the package's `uniqueSuffix()` and `dateFromToday()`, the repo's own `test-data.ts`, and test data fixtures made with the package's `testDataFixture()`, and checks only those.
+- Tests run side by side in one environment. Each scenario creates its own records with unique values, using the package's `uniqueSuffix()` and `dateFromToday()`, the repo's own `test-data.ts`, and test data fixtures such as `testProduct`, and checks only those.
 - Rely on sample data only where no test changes it. Never check totals that other tests change.
 - Find a test's row by searching or filtering for its unique value, not by paging or position.
 

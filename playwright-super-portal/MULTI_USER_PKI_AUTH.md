@@ -27,9 +27,9 @@ confirmation page Keycloak shows by default).
 
 Sign-in lives in the test package, `@super-apps/test-package`, built in `playwright-package` (see the README's
 "The test package"). Each
-user fixture in the app's `fixtures.ts` is made by the package's fixture builder, `signedInUserFixture()`,
-from what only the app knows: the account, its certificate (`certificate(username)`), the app's page
-objects, its user menu and its "couldn't sign you in" message. The fixture the builder returns:
+user fixture is written out in the app's `fixtures.ts`, and uses the package's two sign-in functions with what only
+the app knows: the account, its certificate (`certificate(username)`), the app's page objects, its user menu and its
+"couldn't sign you in" message. Each user fixture:
 
 1. Opens a browser context with the account's `.pfx` (`newCertificateContext()`), through Playwright's
    `clientCertificates` option, for Keycloak's address only (`TEST_KEYCLOAK_URL`).
@@ -137,6 +137,7 @@ if one of these turns up at work:
    `.pfx` in this repo's `certs/` folder.
 2. Add the account to `ACCOUNTS` in `support/accounts.ts`.
 3. Add the fixture to the app's `fixtures.ts`: its type in the `PortalFixtures` type, and
-   one line that builds it, such as `approverUser: signedInAs('approver')`.
+   the fixture itself, written like `adminUser`: `newCertificateContext(browser, certificate(account('approver').username))`,
+   `signIn(browserContext, 'approver', baseURL)`, `use`, then close the browser context.
 4. If the user's own data gets changed by tests, give it a tag check like `@side-account` and a
    project of its own in the test package's config.

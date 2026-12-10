@@ -43,8 +43,8 @@ These names are this repo's. Fill in yours and use them everywhere below.
 
 ## 3. The order to build it in
 
-1. **The package:** `certificate.ts`, the two errors, the two page objects, `sign-in.ts`, the fixture builders, the
-   exports and the config line, in that order. Type-check and lint after each file.
+1. **The package:** `certificate.ts`, the two errors, the two page objects, `sign-in.ts`, the exports and the config
+   line, in that order. Type-check and lint after each file.
 2. **One consumer:** its certificates and `.env`, `support/accounts.ts` and `fixtures.ts`, from
    [USER_FIXTURES_EXAMPLE.md](USER_FIXTURES_EXAMPLE.md).
 3. **One scenario:** a step that asks for one user and does one thing. Run it alone, and read section 7 if it fails.
@@ -278,66 +278,6 @@ clientCertificates: [{ origin: keycloakOrigin(), certPath: certificate.certPath,
 
 Then use `certificate.certPath` wherever the errors and messages used `pfxPath`.
 
-### `src/fixtures/user-fixtures.ts`
-
-The fixture builder. It takes what only the consumer knows (the account, its certificate, how to build its page
-objects and how to find its signed-in locator) and returns a fixture that uses the two sign-in functions above. That
-lets a consumer write each user as one line, such as `adminUser: signedInAs('admin')`; see
-[USER_FIXTURES_EXAMPLE.md](USER_FIXTURES_EXAMPLE.md).
-
-```ts
-import type { Browser, Locator, Page } from '@playwright/test';
-
-import type { Certificate } from '../auth/certificate';
-import { newCertificateContext, signInWithCertificate } from '../auth/sign-in';
-
-export type SignedInUser<Pages, Account> = Pages & { page: Page; account: Account };
-
-export interface SignedInUserOptions<Pages, Account> {
-  account: Account;
-  certificate: Certificate;
-  createPages: (page: Page) => Pages;
-  signedIn: (pages: Pages) => Locator;
-  signedInAs?: string;
-  appSignInError?: (pages: Pages) => Locator;
-}
-
-export function signedInUserFixture<Pages, Account>(options: SignedInUserOptions<Pages, Account>) {
-  return async ({ browser, baseURL }: { browser: Browser; baseURL: string | undefined }, use: (user: SignedInUser<Pages, Account>) => Promise<void>) => {
-    const browserContext = await newCertificateContext(browser, options.certificate);
-    const page = await browserContext.newPage();
-    const pages = options.createPages(page);
-    await signInWithCertificate(
-      page,
-      options.certificate,
-      { signedIn: options.signedIn(pages), signedInAs: options.signedInAs, appSignInError: options.appSignInError?.(pages) },
-      baseURL,
-    );
-    await use({ ...pages, page, account: options.account });
-    await browserContext.close();
-  };
-}
-```
-
-- `<Pages, Account>` are blanks each consumer fills in with its own page objects and account shape, so the package
-  knows no app's users.
-- `signedIn` and `appSignInError` are functions, because the page objects don't exist until the fixture opens the tab.
-- `await use(...)` hands the user to the scenario and waits until it ends; the line after it closes the browser.
-
-### `src/fixtures/test-data-fixture.ts`
-
-Wraps a consumer's "make the data" function as a fixture, with optional cleanup.
-
-```ts
-export function testDataFixture<TestData>(create: () => TestData | Promise<TestData>, remove?: (testData: TestData) => Promise<void>) {
-  return async ({}, use: (testData: TestData) => Promise<void>) => {
-    const testData = await create();
-    await use(testData);
-    if (remove) await remove(testData);
-  };
-}
-```
-
 ### `src/index.ts`
 
 Export what consumers use:
@@ -347,13 +287,6 @@ export { type Certificate, certificate } from './auth/certificate';
 export { CertificateLoadError } from './auth/errors/certificate-load.error';
 export { SignInError } from './auth/errors/sign-in.error';
 export { newCertificateContext, type SignInChecks, signInWithCertificate } from './auth/sign-in';
-export { expect, test } from './fixtures/fixtures';
-export { testDataFixture } from './fixtures/test-data-fixture';
-export { type SignedInUser, signedInUserFixture, type SignedInUserOptions } from './fixtures/user-fixtures';
-export { BasePage } from './pages/base.page';
-export { KeycloakPage } from './pages/keycloak.page';
-export { OAuth2ProxyPage } from './pages/oauth2-proxy.page';
-export { dateFromToday, uniqueSuffix } from './test-data/test-data';
 ```
 
 ### The config: make the certificate folder a full path

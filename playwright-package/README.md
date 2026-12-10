@@ -10,7 +10,7 @@ way a work repo installs the published package.
 | ----------------- | --------------------------------------------------------------------------------------------------------------- |
 | `config/`         | `definePlaywrightConfig()`, which makes every repo's Playwright config, driven by the `TEST_*` environment variables |
 | `reporters/`      | The run history reporter, which keeps each local run's report in the repo's `playwright-history`                 |
-| `fixtures/`       | `test` and `expect`, and the fixture builders `signedInUserFixture()` and `testDataFixture()` |
+| `fixtures/`       | `test` and `expect`, which every consumer extends with its own fixtures                                         |
 | `auth/`           | Certificate sign-in through Keycloak: `certificate()`, `newCertificateContext()`, `signInWithCertificate()` and their errors |
 | `pages/`          | `BasePage`, which every page object extends, and `KeycloakPage` and `OAuth2ProxyPage`                            |
 | `test-data/`      | `uniqueSuffix()` and `dateFromToday()`                                                                           |
@@ -19,13 +19,14 @@ The package knows no users, roles, apps or test data. Each consumer repo supplie
 certificates, page objects and test data, and calls `createBdd()` on its own `test`, so its steps see
 every fixture it adds. Anything only one app needs stays in that app's repo.
 
-A **fixture builder** is a function that returns a fixture. The package owns how a user signs in, and
-the consumer says who, in one line: `adminUser: signedInAs('admin')`, where `signedInAs` hands the
-account, its certificate, the app's page objects and its user menu to `signedInUserFixture()`.
+The package owns how a user signs in with a certificate: `newCertificateContext()` opens a browser with the
+certificate attached, and `signInWithCertificate()` signs in through Keycloak and explains any refusal. Each
+consumer builds its own users from those two functions in its `fixtures.ts`: which account, which certificate, which
+page objects, and what its app shows once someone is signed in.
 
 ## How a consumer uses it
 
-- `package.json` installs a packed version: `"@super-apps/test-package": "file:../playwright-package/releases/super-apps-test-package-4.0.0.tgz"`.
+- `package.json` installs a packed version: `"@super-apps/test-package": "file:../playwright-package/releases/super-apps-test-package-5.0.0.tgz"`.
 - `playwright.config.ts` is two lines, and passes the repo's own folder:
 
   ```ts

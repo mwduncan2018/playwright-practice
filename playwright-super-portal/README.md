@@ -28,8 +28,10 @@ the way a work repo installs the published package, and imported by name, never 
   extension when VS Code has the whole practice repo open.
 - **`fixtures.ts` extends the package's `test`** with this app's users, test data and `scenarioContext`,
   then calls `createBdd(test)` itself, so steps see all of them.
-- **Each user is one line,** made by the package's fixture builder: `adminUser: signedInAs('admin')`.
-  The package owns how a user signs in; this repo says who, with its accounts in `support/accounts.ts`.
+- **Each user is written out in `fixtures.ts`,** the way Playwright's docs write fixtures: open a browser with the
+  account's certificate (the package's `newCertificateContext()`), sign in (`signIn()`), hand the user to the steps
+  with `use`, and close the browser afterwards. The package owns how a certificate signs in (`newCertificateContext()`
+  and `signInWithCertificate()`); this repo says who, with its accounts in `support/accounts.ts`.
 - **What only this app needs stays here:** its page objects (including its "couldn't sign you in"
   page), and its test data.
 
@@ -68,8 +70,8 @@ with Playwright's own test runner.
 - **A step asks only for the user its text names.** Playwright opens a browser for every user a step asks for, so a
   Then step that asked for a different user would check that user's empty page.
 - **Checks keep their messages**: the Then step's text as a sentence, inside `expect(`.
-- **Test data several scenarios need from the start is a fixture,** made with the package's `testDataFixture()`;
-  Super Portal has none yet. Test data for one scenario is made by its Given step, which keeps what later steps
+- **Test data several scenarios need from the start is a fixture,** written out in `fixtures.ts`; Super Portal has
+  none yet. Test data for one scenario is made by its Given step, which keeps what later steps
   need in `scenarioContext`, which starts empty in each scenario: `Given the standard user has a software request
   awaiting approval` keeps the request's number in `scenarioContext.requestNumber`. The requests the Givens
   submit are in `test-data.ts`, such as `TABLEAU_REQUEST`.

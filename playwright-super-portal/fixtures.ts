@@ -1,5 +1,5 @@
-import type { Page } from '@playwright/test';
-import { certificate, type SignedInUser, signedInUserFixture, test as base, testDataFixture } from '@super-apps/test-package';
+import type { BrowserContext, Page } from '@playwright/test';
+import { certificate, newCertificateContext, signInWithCertificate, test as base } from '@super-apps/test-package';
 import { createBdd } from 'playwright-bdd';
 
 import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
@@ -57,16 +57,26 @@ function createPortalPages(page: Page) {
 
 type PortalPages = ReturnType<typeof createPortalPages>;
 
-function signedInAs(accountName: AccountName) {
+interface PortalUser extends PortalPages {
+  page: Page;
+  account: Account;
+}
+
+async function signIn(browserContext: BrowserContext, accountName: AccountName, baseURL: string | undefined): Promise<PortalUser> {
   const userAccount = account(accountName);
-  return signedInUserFixture({
-    account: userAccount,
-    certificate: certificate(userAccount.username),
-    createPages: createPortalPages,
-    signedIn: (pages) => pages.navbarPage.userMenuButton,
-    signedInAs: userAccount.name,
-    appSignInError: (pages) => pages.appSignInErrorPage.errorMessageText,
-  });
+  const page = await browserContext.newPage();
+  const portalPages = createPortalPages(page);
+  await signInWithCertificate(
+    page,
+    certificate(userAccount.username),
+    {
+      signedIn: portalPages.navbarPage.userMenuButton,
+      signedInAs: userAccount.name,
+      appSignInError: portalPages.appSignInErrorPage.errorMessageText,
+    },
+    baseURL,
+  );
+  return { ...portalPages, page, account: userAccount };
 }
 
 interface PortalScenarioContext {
@@ -75,22 +85,35 @@ interface PortalScenarioContext {
 }
 
 type PortalFixtures = {
-  standardUser: SignedInUser<PortalPages, Account>;
-  adminUser: SignedInUser<PortalPages, Account>;
-  standardSideUser: SignedInUser<PortalPages, Account>;
+  standardUser: PortalUser;
+  adminUser: PortalUser;
+  standardSideUser: PortalUser;
   scenarioContext: PortalScenarioContext;
 };
 
 export const test = base.extend<PortalFixtures>({
-  standardUser: signedInAs('standard'),
+  standardUser: async ({ browser, baseURL }, use) => {
+    const browserContext = await newCertificateContext(browser, certificate(account('standard').username));
+    const standardUser = await signIn(browserContext, 'standard', baseURL);
+    await use(standardUser);
+    await browserContext.close();
+  },
 
-  adminUser: signedInAs('admin'),
+  adminUser: async ({ browser, baseURL }, use) => {
+    const browserContext = await newCertificateContext(browser, certificate(account('admin').username));
+    const adminUser = await signIn(browserContext, 'admin', baseURL);
+    await use(adminUser);
+    await browserContext.close();
+  },
 
   standardSideUser: async ({ browser, baseURL }, use, testInfo) => {
     if (!testInfo.tags.includes('@side-account')) {
       throw new SideAccountTagMissingError();
     }
-    await signedInAs('standard-side')({ browser, baseURL }, use);
+    const browserContext = await newCertificateContext(browser, certificate(account('standard-side').username));
+    const standardSideUser = await signIn(browserContext, 'standard-side', baseURL);
+    await use(standardSideUser);
+    await browserContext.close();
   },
 
   scenarioContext: async ({}, use) => {
