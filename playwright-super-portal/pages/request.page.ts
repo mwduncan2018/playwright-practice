@@ -1,6 +1,4 @@
-import type { Locator, Page } from '@playwright/test';
-
-import { BasePage } from '@super-apps/test-package';
+import { BasePage, type Locator, type Page } from '@super-apps/test-package';
 
 export class RequestPage extends BasePage {
   readonly heading: Locator;

@@ -28,7 +28,12 @@ The example uses this repo's names. Swap in yours:
 If your package doesn't have certificate sign-in yet, start with
 [CERTIFICATE_SIGN_IN_GUIDE.md](CERTIFICATE_SIGN_IN_GUIDE.md), which builds the package's side.
 
-## 1. The certificates and `.env`
+## 1. `package.json`, the certificates and `.env`
+
+The repo's `package.json` lists only the package, which brings Playwright and playwright-bdd with it, along with the
+`playwright` and `bddgen` commands. Don't add your own `@playwright/test` or `playwright-bdd`. Import everything from
+the package too, including `createBdd` and types such as `Page`.
+
 
 Commit each account's encrypted certificate as `certs/<username>.pfx`, and set these variables. Locally they go in
 `.env`; in a pipeline they're CI variables, with the passphrase masked.
@@ -77,9 +82,7 @@ shows in its user menu once that user is signed in.
 ## 3. `fixtures.ts`
 
 ```ts
-import type { BrowserContext, Page } from '@playwright/test';
-import { certificate, expect, newCertificateContext, test as base } from '@super-apps/test-package';
-import { createBdd } from 'playwright-bdd';
+import { type BrowserContext, certificate, createBdd, expect, newCertificateContext, type Page, test as base } from '@super-apps/test-package';
 
 import { type Account, account, type AccountName } from './support/accounts';
 import { NavbarPage } from './pages/navbar.page';

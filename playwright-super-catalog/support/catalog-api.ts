@@ -1,4 +1,4 @@
-import type { APIRequestContext, APIResponse } from '@playwright/test';
+import type { APIRequestContext, APIResponse } from '@super-apps/test-package';
 
 import type { TestProduct } from '../test-data';
 import { ApiRequestError } from './errors/api-request.error';

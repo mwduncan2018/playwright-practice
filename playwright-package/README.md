@@ -55,8 +55,10 @@ builds `src/` into `dist/`, with `.d.ts` files so consumers keep their types.
 3. `npm run release` builds `dist/` and packs it into `releases/super-apps-test-package-<version>.tgz`.
 4. In each consumer, point `package.json` at the new `.tgz`, run `npm install`, and run its scenarios.
 
-`@playwright/test` and `playwright-bdd` are peer dependencies, so a consumer has one copy of each; they're
-also dev dependencies here, for type checking.
+Everything a consumer needs comes from the package. `@playwright/test` and `playwright-bdd` are the package's own
+dependencies, so a consumer lists only the package and gets both, with their `playwright` and `bddgen` commands. A
+consumer never adds its own copy of either. The package re-exports `createBdd` and the Playwright types consumers use,
+such as `Page` and `Locator`, so consumers import nothing straight from `@playwright/test` or `playwright-bdd`.
 
 Unlike at work, there's no registry: `releases/` plays its part, and each consumer pins a version by
 its `.tgz` file name.

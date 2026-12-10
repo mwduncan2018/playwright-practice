@@ -1,6 +1,4 @@
-import type { BrowserContext, Download, Page } from '@playwright/test';
-import { certificate, expect, newCertificateContext, test as base } from '@super-apps/test-package';
-import { createBdd } from 'playwright-bdd';
+import { type BrowserContext, certificate, createBdd, type Download, expect, newCertificateContext, type Page, test as base } from '@super-apps/test-package';
 
 import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
 import { type Account, account, type AccountName } from './support/accounts';

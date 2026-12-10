@@ -142,17 +142,29 @@ use: {
 
 ### `package.json`
 
-`@playwright/test` and `playwright-bdd` must be peer dependencies, so each consumer has one copy of each. Two copies of
-Playwright cause errors such as "Requiring @playwright/test second time".
+Everything a consumer needs comes from the package. The package lists `@playwright/test` and `playwright-bdd` as
+regular dependencies, so installing the package installs them, along with their `playwright` and `bddgen` commands:
 
 ```json
-"peerDependencies": {
+"dependencies": {
   "@playwright/test": "^1.46.0",
   "playwright-bdd": "^9.2.1"
 }
 ```
 
-Use your repos' versions, at least 1.46 for Playwright.
+Use your versions, at least 1.46 for Playwright. A consumer's `package.json` lists only the package, and must never
+add its own `@playwright/test` or `playwright-bdd`: a second, different copy of Playwright causes errors such as
+"Requiring @playwright/test second time".
+
+The package also re-exports what consumers would otherwise import from those two, so consumers import only from the
+package:
+
+```ts
+export type { APIRequestContext, APIResponse, BrowserContext, Download, Locator, Page } from '@playwright/test';
+export { createBdd } from 'playwright-bdd';
+```
+
+Add any other Playwright type your consumers use to the first line.
 
 If the package is TypeScript built into JavaScript, ship the `.d.ts` files too: set `"declaration": true` in the
 build's tsconfig, and point `"types"` in `package.json` at the built `index.d.ts`. Without them, consumers lose type
