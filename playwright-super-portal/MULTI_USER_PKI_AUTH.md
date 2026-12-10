@@ -27,19 +27,17 @@ confirmation page Keycloak shows by default).
 
 Sign-in lives in the test package, `@super-apps/test-package`, built in `playwright-package` (see the README's
 "The test package"). Each
-user fixture is written out in the app's `fixtures.ts`, and uses the package's two sign-in functions with what only
-the app knows: the account, its certificate (`certificate(username)`), the app's page objects, its user menu and its
-"couldn't sign you in" message. Each user fixture:
+user fixture is written out in the app's `fixtures.ts`, and uses the package's two functions with what only the app
+knows: the account, its certificate (`certificate(username)`), the app's page objects and its user menu. Each user
+fixture:
 
 1. Opens a browser context with the account's `.pfx` (`newCertificateContext()`), through Playwright's
    `clientCertificates` option, for Keycloak's address only (`TEST_KEYCLOAK_URL`).
-2. Opens a page, builds the app's page objects on it, and goes to `/` (`signInWithCertificate()`).
-   `oauth2-proxy` sends the browser to Keycloak, which reads the certificate and sends it back signed in.
-3. Waits up to 15 seconds for the user menu or an error page: Keycloak's, the app's "couldn't sign
-   you in" page, or `oauth2-proxy`'s. If sign-in fails, the message names the account and says what
-   went wrong: what the error page says, or that neither the app nor Keycloak answered.
-4. Checks that the user menu shows the account's name.
-5. Hands the user, `{ ...pages, page, account }`, to the steps with `use`, then closes the context after
+2. Opens a page, builds the app's page objects on it, and goes to `/` (`signIn()`). `oauth2-proxy` sends the
+   browser to Keycloak, which reads the certificate and sends it back signed in.
+3. Checks that the user menu shows the account's name. If sign-in fails, that check fails, and the failure's
+   screenshot and trace in the HTML report show why: Keycloak's error page, `oauth2-proxy`'s, or the app's.
+4. Hands the user, `{ ...pages, page, account }`, to the steps with `use`, then closes the context after
    the scenario.
 
 When bddgen writes a scenario's test, it lists every fixture the scenario's steps use. So each
@@ -105,8 +103,8 @@ if one of these turns up at work:
   unattended. Ask for certificate files for the test accounts.
 - **A page comes between choosing the certificate and the app:** Keycloak's "You will be logged in
   as …" confirmation, which Keycloak shows unless it's turned off, or an oauth2-proxy "Sign in with"
-  page. Add a step to `signInWithCertificate()` in the test package that clicks through it. Without it, every sign-in waits 15 seconds
-  and fails.
+  page. Add a step to `signIn()` in `fixtures.ts` that clicks through it. Without it, every sign-in fails
+  its "Signed in as" check.
 - **The app's own address asks for the certificate too** (Chrome's certificate dialog names the
   address that asks): add that origin to `newCertificateContext()` in the test package. Playwright
   answers a certificate request only for the origins listed there.

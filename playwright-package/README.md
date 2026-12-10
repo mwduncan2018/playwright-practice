@@ -11,22 +11,22 @@ way a work repo installs the published package.
 | `config/`         | `definePlaywrightConfig()`, which makes every repo's Playwright config, driven by the `TEST_*` environment variables |
 | `reporters/`      | The run history reporter, which keeps each local run's report in the repo's `playwright-history`                 |
 | `fixtures/`       | `test` and `expect`, which every consumer extends with its own fixtures                                         |
-| `auth/`           | Certificate sign-in through Keycloak: `certificate()`, `newCertificateContext()`, `signInWithCertificate()` and their errors |
-| `pages/`          | `BasePage`, which every page object extends, and `KeycloakPage` and `OAuth2ProxyPage`                            |
+| `auth/`           | Certificate sign-in through Keycloak: `certificate()` and `newCertificateContext()`                              |
+| `pages/`          | `BasePage`, which every page object extends                                                                      |
 | `test-data/`      | `uniqueSuffix()` and `dateFromToday()`                                                                           |
 
 The package knows no users, roles, apps or test data. Each consumer repo supplies its own accounts,
 certificates, page objects and test data, and calls `createBdd()` on its own `test`, so its steps see
 every fixture it adds. Anything only one app needs stays in that app's repo.
 
-The package owns how a user signs in with a certificate: `newCertificateContext()` opens a browser with the
-certificate attached, and `signInWithCertificate()` signs in through Keycloak and explains any refusal. Each
-consumer builds its own users from those two functions in its `fixtures.ts`: which account, which certificate, which
-page objects, and what its app shows once someone is signed in.
+The package attaches a user's certificate to a browser: `certificate()` finds the user's `.pfx` and passphrase, and
+`newCertificateContext()` opens a browser context with it, offered only to Keycloak. Each consumer builds its own
+users in its `fixtures.ts`: it opens that context, goes to the app, which signs in through Keycloak by itself, and
+checks that the user menu shows the user's name. See [USER_FIXTURES_EXAMPLE.md](USER_FIXTURES_EXAMPLE.md).
 
 ## How a consumer uses it
 
-- `package.json` installs a packed version: `"@super-apps/test-package": "file:../playwright-package/releases/super-apps-test-package-5.0.0.tgz"`.
+- `package.json` installs a packed version: `"@super-apps/test-package": "file:../playwright-package/releases/super-apps-test-package-6.0.0.tgz"`.
 - `playwright.config.ts` is two lines, and passes the repo's own folder:
 
   ```ts

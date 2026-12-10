@@ -11,8 +11,7 @@ Update it in the same change, before the release, whenever one of these changes:
 | What changed | Where |
 | --- | --- |
 | `certificate()`: its parameters, what it returns, or the file name it builds (`<username>.pfx`) | `src/auth/certificate.ts` |
-| `newCertificateContext()` or `signInWithCertificate()`: their parameters or return values | `src/auth/sign-in.ts` |
-| `SignInChecks`: the fields a consumer passes (`signedIn`, `signedInAs`, `appSignInError`) | `src/auth/sign-in.ts` |
+| `newCertificateContext()`: its parameters or what it returns | `src/auth/certificate.ts` |
 | The environment variables sign-in reads: `TEST_KEYCLOAK_URL`, `TEST_CERTIFICATE_FOLDER`, `TEST_CERTIFICATE_PASSPHRASE` | `src/auth/certificate.ts`, `src/config/define-playwright-config.ts` |
 | What the package exports, such as `test`, `expect` or the sign-in functions | `src/index.ts` |
 | The way the consumer repos write their user fixtures | `playwright-super-catalog/fixtures.ts`, `playwright-super-portal/fixtures.ts` |
@@ -30,16 +29,14 @@ A change inside a function that consumers don't see, such as a better error mess
 
 ## Checking that the example compiles
 
-The example's `fixtures.ts` imports a `NavbarPage` and an `AppSignInErrorPage`. Super Catalog has both, so the check
+The example's `fixtures.ts` imports a `NavbarPage`. Super Catalog has one, so the check
 runs inside `playwright-super-catalog`, against the package it has installed. Install the new release there first.
 
 1. In `playwright-super-catalog`, make a scratch folder: `example-check/`, with `support/` and `pages/` inside it.
 2. Copy the example's `support/accounts.ts` code block into `example-check/support/accounts.ts`, and its
    `fixtures.ts` code block into `example-check/fixtures.ts`.
-3. Point the two page objects at Super Catalog's own, with one line each:
-   - `example-check/pages/navbar.page.ts`: `export { NavbarPage } from '../../pages/navbar.page';`
-   - `example-check/pages/app-sign-in-error.page.ts`:
-     `export { AppSignInErrorPage } from '../../pages/app-sign-in-error.page';`
+3. Point the page object at Super Catalog's own, with one line in `example-check/pages/navbar.page.ts`:
+   `export { NavbarPage } from '../../pages/navbar.page';`
 4. Run `npx tsc --noEmit -p .` and `npx eslint example-check`. Both must finish with no errors.
 5. Delete `example-check/`. It must never be committed.
 

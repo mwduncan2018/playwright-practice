@@ -30,10 +30,9 @@ the way a work repo installs the published package, and imported by name, never 
   then calls `createBdd(test)` itself, so steps see all of them.
 - **Each user is written out in `fixtures.ts`,** the way Playwright's docs write fixtures: open a browser with the
   account's certificate (the package's `newCertificateContext()`), sign in (`signIn()`), hand the user to the steps
-  with `use`, and close the browser afterwards. The package owns how a certificate signs in (`newCertificateContext()`
-  and `signInWithCertificate()`); this repo says who, with its accounts in `support/accounts.ts`.
-- **What only this app needs stays here:** its page objects (including its "couldn't sign you in"
-  page), its test data and `uniqueSku()`.
+  with `use`, and close the browser afterwards. The package attaches the certificate (`certificate()` and
+  `newCertificateContext()`); this repo says who, with its accounts in `support/accounts.ts`.
+- **What only this app needs stays here:** its page objects, its test data and `uniqueSku()`.
 
 To take a new version of the package, release it in `playwright-package`, then point this repo's
 `package.json` at the new `.tgz` and run `npm install`.

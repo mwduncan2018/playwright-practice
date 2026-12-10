@@ -1,33 +1,33 @@
 # Certificate sign-in: building it in another package
 
-How to add this package's certificate sign-in to a different test package, such as one at work that has a base page,
-a Keycloak page and its own environment variables, but no sign-in yet. It covers the package's side. The consumer
-repos' side is in [USER_FIXTURES_EXAMPLE.md](USER_FIXTURES_EXAMPLE.md).
+How to add certificate sign-in to a different test package, such as one at work that has its own config and
+environment variables but no sign-in yet. The package's part is one small file. Each consumer repo's part is in
+[USER_FIXTURES_EXAMPLE.md](USER_FIXTURES_EXAMPLE.md).
 
 The code below is copied from this package's `src/`. The same files are on GitHub, in `playwright-package/src/` of
 the `playwright-practice` repo.
 
+## How it works
+
+1. The package opens a browser context with the user's certificate attached, offered only to Keycloak's address.
+2. The consumer's fixture goes to the app. oauth2-proxy sends the browser to Keycloak, Keycloak reads the certificate
+   and sends the browser back signed in, with no page to fill in.
+3. The consumer's fixture checks that the app's user menu shows the user's name.
+
 ## 1. Find out first
 
-These answers change the code, so get them before starting.
-
-| Question | Why it matters | What changes |
-| --- | --- | --- |
-| Are the certificates `.pfx` (or `.p12`) files, or PEM files (a certificate and a separate key)? | Playwright takes either, with different options | `Certificate` and `newCertificateContext()`: see "PEM files" below |
-| One passphrase for every certificate in a repo, or one per certificate? | `certificate()` reads one passphrase variable | `certificate()`, and the consumer's accounts if each has its own |
-| What are the certificate files named? | `certificate()` builds `<username>.pfx` | `certificate()` |
-| Does only Keycloak's address ask for the certificate, or the apps' addresses too? | Playwright offers the certificate only to the origins you list | `newCertificateContext()`: add an entry per origin |
-| What does an app show once someone is signed in, such as a user menu with their name? | Sign-in waits for it | Each consumer's `fixtures.ts` (`signedIn`, `signedInAs`) |
-| Does an app have its own "couldn't sign you in" page? | Sign-in can name the app's reason | Each consumer's `fixtures.ts` (`appSignInError`) |
-| What does Keycloak's error page look like with your theme? | Sign-in reads its message | `KeycloakPage.errorMessageText` |
-| Does oauth2-proxy use its own default error page? | Sign-in reads its heading and details | `OAuth2ProxyPage` |
-| Does Keycloak show a "You will be logged in as …" page? | Sign-in expects no page to click through | `signInWithCertificate()` needs a step that selects Continue |
-| Is Keycloak's HTTPS certificate trusted by the test machines? | An untrusted one stops the browser | The config's `use.ignoreHTTPSErrors` |
-| Which Playwright version do the repos use? | `clientCertificates` needs Playwright 1.46 or later | Upgrade if older |
+| Question | What it changes |
+| --- | --- |
+| Are the certificates `.pfx` (or `.p12`) files, or PEM files (a certificate and a separate key)? | `Certificate` and `newCertificateContext()`: see "PEM files" below |
+| One passphrase for every certificate in a repo, or one per certificate? | `certificate()` reads one passphrase variable |
+| What are the certificate files named? | `certificate()` builds `<username>.pfx` |
+| Does only Keycloak's address ask for the certificate, or the apps' addresses too? | `newCertificateContext()`: one `clientCertificates` entry per address |
+| What does an app show once someone is signed in, such as a user menu with their name? | Each consumer's `signIn()` |
+| Does Keycloak show a "You will be logged in as …" page? | Each consumer's `signIn()` needs a step that selects Continue |
+| Is Keycloak's HTTPS certificate trusted by the test machines? | If not, the config needs `use.ignoreHTTPSErrors: true` |
+| Which Playwright version do the repos use? | `clientCertificates` needs Playwright 1.46 or later |
 
 ## 2. This repo's names, and yours
-
-These names are this repo's. Fill in yours and use them everywhere below.
 
 | What | Here | Yours |
 | --- | --- | --- |
@@ -37,235 +37,59 @@ These names are this repo's. Fill in yours and use them everywhere below.
 | The certificates' passphrase | `TEST_CERTIFICATE_PASSPHRASE` | |
 | The app's address, Playwright's `baseURL` | `TEST_APP_URL` | |
 | The function that makes a repo's config | `definePlaywrightConfig(repoDir)` | |
-| The base page every page object extends | `BasePage` | |
-| Keycloak's and oauth2-proxy's page objects | `KeycloakPage`, `OAuth2ProxyPage` | |
 | Where each consumer keeps its certificates | `certs/` | |
 
-## 3. The order to build it in
-
-1. **The package:** `certificate.ts`, the two errors, the two page objects, `sign-in.ts`, the exports and the config
-   line, in that order. Type-check and lint after each file.
-2. **One consumer:** its certificates and `.env`, `support/accounts.ts` and `fixtures.ts`, from
-   [USER_FIXTURES_EXAMPLE.md](USER_FIXTURES_EXAMPLE.md).
-3. **One scenario:** a step that asks for one user and does one thing. Run it alone, and read section 7 if it fails.
-4. **Then the rest:** more users, then more scenarios.
-
-## 4. The package code, file by file
+## 3. The package code
 
 ### `src/auth/certificate.ts`
-
-Turns a username into the three facts a browser needs: whose certificate, where its file is, and its passphrase. It
-also gives Keycloak's origin, the only address the certificate is offered to.
 
 ```ts
 import path from 'node:path';
 
+import type { Browser, BrowserContext } from '@playwright/test';
+
 export interface Certificate {
-  username: string;
   pfxPath: string;
   passphrase: string;
 }
 
 export function certificate(username: string): Certificate {
   return {
-    username,
     pfxPath: path.join(process.env.TEST_CERTIFICATE_FOLDER!, `${username}.pfx`),
     passphrase: process.env.TEST_CERTIFICATE_PASSPHRASE!,
   };
 }
 
-export function keycloakOrigin(): string {
-  return new URL(process.env.TEST_KEYCLOAK_URL!).origin;
+export function newCertificateContext(browser: Browser, userCertificate: Certificate): Promise<BrowserContext> {
+  const keycloakOrigin = new URL(process.env.TEST_KEYCLOAK_URL!).origin;
+  return browser.newContext({
+    clientCertificates: [{ origin: keycloakOrigin, pfxPath: userCertificate.pfxPath, passphrase: userCertificate.passphrase }],
+  });
 }
 ```
 
-- Change the variable names to yours, and the file name if yours aren't `<username>.pfx`.
-- `certificate()` is only a convenience. A consumer whose files don't fit can build a `Certificate` itself.
-- The `!` tells TypeScript the variable is set; nothing checks at run time. A missing variable fails later, with a
-  less specific error.
+- `certificate()` turns a username into the certificate's file and passphrase. It's a convenience: a consumer whose
+  files don't fit can build a `Certificate` itself.
+- `newCertificateContext()` opens a new browser context, a private browser with its own cookies, with the certificate
+  attached. Playwright offers it only to Keycloak's origin (scheme, host and port). Playwright opens the file here,
+  so a wrong path or passphrase fails here.
+- Change the variable names to yours, and the file name if yours aren't `<username>.pfx`. The `!` tells TypeScript the
+  variable is set; nothing checks it at run time.
 
-### `src/auth/errors/certificate-load.error.ts`
+### `src/index.ts`
 
-Thrown when Playwright can't open the certificate: a wrong path, a wrong passphrase or a damaged file.
+Export the two functions and the type, alongside whatever your package already exports:
 
 ```ts
-import type { Certificate } from '../certificate';
-
-export class CertificateLoadError extends Error {
-  constructor(certificate: Certificate, cause: unknown) {
-    const reason = cause instanceof Error ? cause.message : String(cause);
-    super(`Couldn't load the certificate for ${certificate.username} from ${certificate.pfxPath}: ${reason}. Check TEST_CERTIFICATE_FOLDER and TEST_CERTIFICATE_PASSPHRASE.`, { cause });
-    this.name = 'CertificateLoadError';
-  }
-}
+export { type Certificate, certificate, newCertificateContext } from './auth/certificate';
 ```
-
-### `src/auth/errors/sign-in.error.ts`
-
-Thrown when sign-in doesn't finish: nothing answered in time, or Keycloak, oauth2-proxy or the app refused.
-
-```ts
-export class SignInError extends Error {
-  private constructor(message: string, options?: ErrorOptions) {
-    super(message, options);
-    this.name = 'SignInError';
-  }
-
-  static noAnswer(baseURL: string | undefined, username: string, certificatePath: string, cause: unknown): SignInError {
-    return new SignInError(
-      `Couldn't sign in to ${baseURL} as ${username}: is the app and Keycloak running? ` +
-        `Check the certificate ${certificatePath} and TEST_CERTIFICATE_PASSPHRASE.`,
-      { cause },
-    );
-  }
-
-  static refused(baseURL: string | undefined, username: string, refusal: string): SignInError {
-    return new SignInError(`Couldn't sign in to ${baseURL} as ${username}: ${refusal}`);
-  }
-}
-```
-
-Change the variable names in both messages to yours.
-
-### `src/pages/keycloak.page.ts`
-
-Keycloak's error message, for when it refuses a certificate. Your package already has a Keycloak page: add this
-locator to it.
-
-```ts
-import type { Locator, Page } from '@playwright/test';
-
-import { BasePage } from './base.page';
-
-export class KeycloakPage extends BasePage {
-  readonly errorMessageText: Locator;
-
-  constructor(page: Page) {
-    super(page);
-    this.errorMessageText = page.locator('#kc-error-message .instruction:not(#traceId)');
-  }
-}
-```
-
-The locator fits Keycloak 26's default theme. To check yours, open Keycloak's account page in a private window and
-choose no certificate when the browser asks. Keycloak shows its error page; inspect the message and adjust the
-locator if it differs.
-
-### `src/pages/oauth2-proxy.page.ts`
-
-oauth2-proxy's error page, for when the proxy refuses or fails.
-
-```ts
-import type { Locator, Page } from '@playwright/test';
-
-import { BasePage } from './base.page';
-
-export class OAuth2ProxyPage extends BasePage {
-  readonly errorHeading: Locator;
-  readonly errorDetailsText: Locator;
-
-  constructor(page: Page) {
-    super(page);
-    this.errorHeading = page.locator('.error-box h1');
-    this.errorDetailsText = page.locator('#more-info .content').first();
-  }
-}
-```
-
-These locators fit oauth2-proxy 7's default error page. If work's proxy uses custom templates, inspect its error page
-and adjust them.
-
-### `src/auth/sign-in.ts`
-
-The two functions consumers call.
-
-- `newCertificateContext()` opens a new browser context with the certificate attached, for Keycloak's origin only.
-  Playwright opens the certificate file here, so a bad path or passphrase fails here, as a `CertificateLoadError`.
-- `signInWithCertificate()` goes to the app's `/`. oauth2-proxy sends the browser to Keycloak, Keycloak reads the
-  certificate and sends it back signed in, and the function waits up to 15 seconds for whichever comes first: the
-  app's signed-in locator, or an error page. If an error page came, it reads the reason and throws a `SignInError`.
-  Then it checks that the signed-in locator shows the user's name.
-
-```ts
-import { type Browser, type BrowserContext, expect, type Locator, type Page } from '@playwright/test';
-
-import { KeycloakPage } from '../pages/keycloak.page';
-import { OAuth2ProxyPage } from '../pages/oauth2-proxy.page';
-import { type Certificate, keycloakOrigin } from './certificate';
-import { CertificateLoadError } from './errors/certificate-load.error';
-import { SignInError } from './errors/sign-in.error';
-
-export interface SignInChecks {
-  signedIn: Locator;
-  signedInAs?: string;
-  appSignInError?: Locator;
-}
-
-export async function newCertificateContext(browser: Browser, certificate: Certificate): Promise<BrowserContext> {
-  try {
-    return await browser.newContext({ clientCertificates: [{ origin: keycloakOrigin(), pfxPath: certificate.pfxPath, passphrase: certificate.passphrase }] });
-  } catch (error) {
-    throw new CertificateLoadError(certificate, error);
-  }
-}
-
-export async function signInWithCertificate(page: Page, certificate: Certificate, checks: SignInChecks, baseURL: string | undefined): Promise<void> {
-  const keycloakPage = new KeycloakPage(page);
-  const oauth2ProxyPage = new OAuth2ProxyPage(page);
-
-  let signedInOrRefused = checks.signedIn.or(keycloakPage.errorMessageText).or(oauth2ProxyPage.errorHeading);
-  if (checks.appSignInError) signedInOrRefused = signedInOrRefused.or(checks.appSignInError);
-  try {
-    await page.goto('/', { timeout: 15_000 });
-    await signedInOrRefused.waitFor({ state: 'visible', timeout: 15_000 });
-  } catch (error) {
-    throw SignInError.noAnswer(baseURL, certificate.username, certificate.pfxPath, error);
-  }
-
-  const refusal = await signInRefusal(keycloakPage, oauth2ProxyPage, checks.appSignInError, certificate.pfxPath);
-  if (refusal) throw SignInError.refused(baseURL, certificate.username, refusal);
-
-  if (checks.signedInAs) {
-    await expect(checks.signedIn, `Signed in as ${checks.signedInAs} (${certificate.username}).`).toContainText(checks.signedInAs);
-  }
-}
-
-async function signInRefusal(keycloakPage: KeycloakPage, oauth2ProxyPage: OAuth2ProxyPage, appSignInError: Locator | undefined, certificatePath: string): Promise<string | undefined> {
-  if (await keycloakPage.errorMessageText.isVisible()) {
-    const keycloakErrorMessage = (await keycloakPage.errorMessageText.innerText().catch(() => '')).trim();
-    const keycloakRefusal = keycloakErrorMessage ? `Keycloak says "${keycloakErrorMessage}"` : 'Keycloak refused sign-in';
-    return `${keycloakRefusal}. Check the certificate ${certificatePath} and TEST_CERTIFICATE_PASSPHRASE.`;
-  }
-  if (appSignInError && (await appSignInError.isVisible())) {
-    const appErrorMessage = (await appSignInError.innerText().catch(() => '')).trim();
-    return `the app says "${appErrorMessage}"`;
-  }
-  if (await oauth2ProxyPage.errorHeading.isVisible()) {
-    const proxyErrorTitle = await oauth2ProxyPage.getTabTitle();
-    const proxyErrorDetails = (await oauth2ProxyPage.errorDetailsText.textContent({ timeout: 1_000 }).catch(() => ''))
-      ?.replace(/\s+/g, ' ')
-      .trim();
-    const proxyErrorReason = proxyErrorDetails ? ` and says "${proxyErrorDetails}"` : '';
-    return `oauth2-proxy shows "${proxyErrorTitle}"${proxyErrorReason}. Check oauth2-proxy's log.`;
-  }
-  return undefined;
-}
-```
-
-- **More origins:** if the apps' addresses ask for the certificate too, add one entry per origin to
-  `clientCertificates`, each with the same file and passphrase.
-- **A confirmation page:** if Keycloak shows "You will be logged in as …", add its Continue button to `KeycloakPage`,
-  and click it after `page.goto` when it appears.
-- `getTabTitle()` comes from this repo's `BasePage`. If your base page has no such method, use `page.title()`.
 
 ### PEM files
 
-If the certificates are a certificate file and a key file instead of one `.pfx`, change the paths in `Certificate`,
-`certificate()` and the `clientCertificates` entry:
+If the certificates are a certificate file and a key file instead of one `.pfx`:
 
 ```ts
 export interface Certificate {
-  username: string;
   certPath: string;
   keyPath: string;
   passphrase?: string;
@@ -273,28 +97,22 @@ export interface Certificate {
 ```
 
 ```ts
-clientCertificates: [{ origin: keycloakOrigin(), certPath: certificate.certPath, keyPath: certificate.keyPath, passphrase: certificate.passphrase }]
+clientCertificates: [{ origin: keycloakOrigin, certPath: userCertificate.certPath, keyPath: userCertificate.keyPath, passphrase: userCertificate.passphrase }],
 ```
 
-Then use `certificate.certPath` wherever the errors and messages used `pfxPath`.
+and have `certificate()` return both paths.
 
-### `src/index.ts`
+### More addresses
 
-Export what consumers use:
-
-```ts
-export { type Certificate, certificate } from './auth/certificate';
-export { CertificateLoadError } from './auth/errors/certificate-load.error';
-export { SignInError } from './auth/errors/sign-in.error';
-export { newCertificateContext, type SignInChecks, signInWithCertificate } from './auth/sign-in';
-```
+If the apps' addresses ask for the certificate too, add one entry per address to `clientCertificates`, each with the
+same file and passphrase.
 
 ### The config: make the certificate folder a full path
 
 Consumers set the certificate folder relative to their repo, such as `certs`. Playwright doesn't always start from
 the repo's folder (VS Code's Playwright extension starts from the workspace folder), so the config makes it a full
-path once, and the workers inherit it. In the function that makes a consumer's config, where `repoDir` is the
-consumer's folder:
+path once, and the test workers inherit it. In the function that makes a consumer's config, after loading the
+consumer's `.env`, where `repoDir` is the consumer's folder:
 
 ```ts
 if (process.env.TEST_CERTIFICATE_FOLDER) {
@@ -302,17 +120,13 @@ if (process.env.TEST_CERTIFICATE_FOLDER) {
 }
 ```
 
-Load the consumer's `.env` before this line. If your config works out the repo's folder from `process.cwd()`, have
-each consumer pass its own instead (`yourConfigFunction(__dirname)`), or runs started from VS Code will look in the
-wrong folder.
-
-If Keycloak's HTTPS certificate isn't trusted by the test machines, add `ignoreHTTPSErrors: true` to the config's
-`use`.
+If your config works out the repo's folder from `process.cwd()`, have each consumer pass its own folder instead
+(`yourConfigFunction(__dirname)`), or runs started from VS Code look in the wrong folder.
 
 ### `package.json`
 
-`@playwright/test` and `playwright-bdd` must be peer dependencies, so each consumer has one copy of each. Two copies
-of Playwright cause errors such as "Requiring @playwright/test second time".
+`@playwright/test` and `playwright-bdd` must be peer dependencies, so each consumer has one copy of each. Two copies of
+Playwright cause errors such as "Requiring @playwright/test second time".
 
 ```json
 "peerDependencies": {
@@ -323,6 +137,18 @@ of Playwright cause errors such as "Requiring @playwright/test second time".
 
 Use your repos' versions, at least 1.46 for Playwright.
 
+If the package is TypeScript built into JavaScript, ship the `.d.ts` files too: set `"declaration": true` in the
+build's tsconfig, and point `"types"` in `package.json` at the built `index.d.ts`. Without them, consumers lose type
+checking and autocomplete for these functions.
+
+## 4. The order to build it in
+
+1. **The package:** `certificate.ts`, the export and the config line. Type-check and lint.
+2. **One consumer:** its certificates and `.env`, `support/accounts.ts` and `fixtures.ts`, from
+   [USER_FIXTURES_EXAMPLE.md](USER_FIXTURES_EXAMPLE.md).
+3. **One scenario:** a step that asks for one user and does one thing. Run it alone.
+4. **Then the rest:** more users, then more scenarios.
+
 ## 5. Commands, with Yarn
 
 In the package:
@@ -332,9 +158,7 @@ yarn tsc --noEmit -p .
 yarn eslint .
 ```
 
-Then build and publish it the way your package already does.
-
-In a consumer, after installing the new version:
+Then build and publish it the way your package already does. In a consumer, after installing the new version:
 
 ```bash
 yarn tsc --noEmit -p .
@@ -342,21 +166,13 @@ yarn bddgen
 yarn playwright test --grep "@smoke"
 ```
 
-## 6. What a first run should show
-
-Pick one scenario that asks for one user, such as `adminUser`, and run it alone with `--grep` and its tag. It should
-pass, and its trace should show the browser going to the app, then Keycloak's address, then back to the app, with no
-page shown in between.
-
-## 7. Reading the first failures
+## 6. Reading the first failures
 
 | The error | What it usually means |
 | --- | --- |
-| `CertificateLoadError` … `ENOENT` | The file isn't where `certificate()` says: check the certificate folder variable and the file names |
-| `CertificateLoadError` … `mac verify failure` or "bad decrypt" | The passphrase is wrong, or the file is PEM rather than `.pfx` |
-| `SignInError` … "is the app and Keycloak running?" | Nothing answered in 15 seconds: the app or Keycloak is unreachable, or the signed-in locator is wrong and never appears. The trace shows which page it stopped on. |
-| `SignInError` … `Keycloak says "…"` | Keycloak refused the certificate: it may not trust the issuer, or no user has the certificate's Common Name |
-| `SignInError` … `oauth2-proxy shows "…"` | The proxy failed: check its log |
-| `SignInError` … `the app says "…"` | The app refused the signed-in user: read the app's message |
-| `Signed in as … (…)` failed | Sign-in worked, but the signed-in locator doesn't show the account's name: check `name` in the consumer's accounts |
+| `ENOENT: no such file or directory, open '…\<username>.pfx'` | The file isn't there: check the certificate folder variable and the file names |
+| `browser.newContext: Failed to load client certificate: mac verify failure` | The passphrase is wrong, or the file is PEM rather than `.pfx` |
+| `page.goto: net::ERR_ABORTED` | The browser had no certificate for Keycloak's address: check `TEST_KEYCLOAK_URL` |
+| `Signed in as <name>.` failed, with the user menu never found | Sign-in didn't finish. Open the failure's screenshot or trace in the HTML report: Keycloak's error page means it refused the certificate, oauth2-proxy's means the proxy failed, the app's own page means the app refused the user, and a confirmation page means `signIn()` needs to select Continue. |
+| `Signed in as <name>.` failed, with a different name | Sign-in worked, but as someone else: the certificate is matched to the wrong account |
 | A type error on `clientCertificates` | Playwright is older than 1.46 |
