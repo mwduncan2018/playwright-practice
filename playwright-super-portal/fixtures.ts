@@ -1,4 +1,4 @@
-import type { Browser, BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 import { certificate, newCertificateContext, signInWithCertificate, test as base } from '@super-apps/test-package';
 import { createBdd } from 'playwright-bdd';
 
@@ -65,10 +65,6 @@ interface PortalUser extends SignedOutPortalUser {
   account: Account;
 }
 
-function newUserContext(browser: Browser, accountName: AccountName): Promise<BrowserContext> {
-  return newCertificateContext(browser, certificate(account(accountName).username));
-}
-
 async function signIn(browserContext: BrowserContext, accountName: AccountName, baseURL: string | undefined): Promise<PortalUser> {
   const userAccount = account(accountName);
   const page = await browserContext.newPage();
@@ -101,14 +97,14 @@ type PortalFixtures = {
 
 export const test = base.extend<PortalFixtures>({
   standardUser: async ({ browser, baseURL }, use) => {
-    const browserContext = await newUserContext(browser, 'standard');
+    const browserContext = await newCertificateContext(browser, certificate(account('standard').username));
     const standardUser = await signIn(browserContext, 'standard', baseURL);
     await use(standardUser);
     await browserContext.close();
   },
 
   adminUser: async ({ browser, baseURL }, use) => {
-    const browserContext = await newUserContext(browser, 'admin');
+    const browserContext = await newCertificateContext(browser, certificate(account('admin').username));
     const adminUser = await signIn(browserContext, 'admin', baseURL);
     await use(adminUser);
     await browserContext.close();
@@ -118,14 +114,14 @@ export const test = base.extend<PortalFixtures>({
     if (!testInfo.tags.includes('@side-account')) {
       throw new SideAccountTagMissingError();
     }
-    const browserContext = await newUserContext(browser, 'standard-side');
+    const browserContext = await newCertificateContext(browser, certificate(account('standard-side').username));
     const standardSideUser = await signIn(browserContext, 'standard-side', baseURL);
     await use(standardSideUser);
     await browserContext.close();
   },
 
   signedOutUser: async ({ browser }, use) => {
-    const browserContext = await newUserContext(browser, 'standard');
+    const browserContext = await newCertificateContext(browser, certificate(account('standard').username));
     const page = await browserContext.newPage();
     await use({ ...createPortalPages(page), page });
     await browserContext.close();

@@ -141,7 +141,7 @@ if one of these turns up at work:
    `.pfx` in this repo's `certs/` folder.
 2. Add the account to `ACCOUNTS` in `support/accounts.ts`.
 3. Add the fixture to the app's `fixtures.ts`: its type in the `PortalFixtures` type, and
-   the fixture itself, written like `adminUser`: `newUserContext(browser, 'approver')`, `signIn(browserContext,
-   'approver', baseURL)`, `use`, then close the browser context.
+   the fixture itself, written like `adminUser`: `newCertificateContext(browser, certificate(account('approver').username))`,
+   `signIn(browserContext, 'approver', baseURL)`, `use`, then close the browser context.
 4. If the user's own data gets changed by tests, give it a tag check like `@side-account` and a
    project of its own in the test package's config.

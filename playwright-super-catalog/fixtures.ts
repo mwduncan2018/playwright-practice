@@ -1,4 +1,4 @@
-import type { Browser, BrowserContext, Download, Page } from '@playwright/test';
+import type { BrowserContext, Download, Page } from '@playwright/test';
 import { certificate, newCertificateContext, signInWithCertificate, test as base } from '@super-apps/test-package';
 import { createBdd } from 'playwright-bdd';
 
@@ -49,10 +49,6 @@ interface CatalogUser extends SignedOutCatalogUser {
   account: Account;
 }
 
-function newUserContext(browser: Browser, accountName: AccountName): Promise<BrowserContext> {
-  return newCertificateContext(browser, certificate(account(accountName).username));
-}
-
 async function signIn(browserContext: BrowserContext, accountName: AccountName, baseURL: string | undefined): Promise<CatalogUser> {
   const userAccount = account(accountName);
   const page = await browserContext.newPage();
@@ -86,14 +82,14 @@ type CatalogFixtures = {
 
 export const test = base.extend<CatalogFixtures>({
   standardUser: async ({ browser, baseURL }, use) => {
-    const browserContext = await newUserContext(browser, 'standard');
+    const browserContext = await newCertificateContext(browser, certificate(account('standard').username));
     const standardUser = await signIn(browserContext, 'standard', baseURL);
     await use(standardUser);
     await browserContext.close();
   },
 
   adminUser: async ({ browser, baseURL }, use) => {
-    const browserContext = await newUserContext(browser, 'admin');
+    const browserContext = await newCertificateContext(browser, certificate(account('admin').username));
     const adminUser = await signIn(browserContext, 'admin', baseURL);
     await use(adminUser);
     await browserContext.close();
@@ -103,14 +99,14 @@ export const test = base.extend<CatalogFixtures>({
     if (!testInfo.tags.includes('@side-account')) {
       throw new SideAccountTagMissingError();
     }
-    const browserContext = await newUserContext(browser, 'standard-side');
+    const browserContext = await newCertificateContext(browser, certificate(account('standard-side').username));
     const standardSideUser = await signIn(browserContext, 'standard-side', baseURL);
     await use(standardSideUser);
     await browserContext.close();
   },
 
   signedOutUser: async ({ browser }, use) => {
-    const browserContext = await newUserContext(browser, 'standard');
+    const browserContext = await newCertificateContext(browser, certificate(account('standard').username));
     const page = await browserContext.newPage();
     await use({ ...createCatalogPages(page), page });
     await browserContext.close();

@@ -74,7 +74,7 @@ shows in its user menu once that user is signed in.
 ## 3. `fixtures.ts`
 
 ```ts
-import type { Browser, BrowserContext, Page } from '@playwright/test';
+import type { BrowserContext, Page } from '@playwright/test';
 import { certificate, newCertificateContext, signInWithCertificate, test as base } from '@super-apps/test-package';
 import { createBdd } from 'playwright-bdd';
 
@@ -97,10 +97,6 @@ interface SignedOutAppUser extends AppPages {
 
 interface AppUser extends SignedOutAppUser {
   account: Account;
-}
-
-function newUserContext(browser: Browser, accountName: AccountName): Promise<BrowserContext> {
-  return newCertificateContext(browser, certificate(account(accountName).username));
 }
 
 async function signIn(browserContext: BrowserContext, accountName: AccountName, baseURL: string | undefined): Promise<AppUser> {
@@ -128,21 +124,21 @@ type AppFixtures = {
 
 export const test = base.extend<AppFixtures>({
   standardUser: async ({ browser, baseURL }, use) => {
-    const browserContext = await newUserContext(browser, 'standard');
+    const browserContext = await newCertificateContext(browser, certificate(account('standard').username));
     const standardUser = await signIn(browserContext, 'standard', baseURL);
     await use(standardUser);
     await browserContext.close();
   },
 
   adminUser: async ({ browser, baseURL }, use) => {
-    const browserContext = await newUserContext(browser, 'admin');
+    const browserContext = await newCertificateContext(browser, certificate(account('admin').username));
     const adminUser = await signIn(browserContext, 'admin', baseURL);
     await use(adminUser);
     await browserContext.close();
   },
 
   signedOutUser: async ({ browser }, use) => {
-    const browserContext = await newUserContext(browser, 'standard');
+    const browserContext = await newCertificateContext(browser, certificate(account('standard').username));
     const page = await browserContext.newPage();
     await use({ ...createAppPages(page), page });
     await browserContext.close();

@@ -29,9 +29,9 @@ the way a work repo installs the published package, and imported by name, never 
 - **`fixtures.ts` extends the package's `test`** with this app's users, test data and `scenarioContext`,
   then calls `createBdd(test)` itself, so steps see all of them.
 - **Each user is written out in `fixtures.ts`,** the way Playwright's docs write fixtures: open a browser with the
-  account's certificate (`newUserContext()`), sign in (`signIn()`), hand the user to the steps with `use`, and close the
-  browser afterwards. The package owns how a certificate signs in (`newCertificateContext()` and
-  `signInWithCertificate()`); this repo says who, with its accounts in `support/accounts.ts`.
+  account's certificate (the package's `newCertificateContext()`), sign in (`signIn()`), hand the user to the steps
+  with `use`, and close the browser afterwards. The package owns how a certificate signs in (`newCertificateContext()`
+  and `signInWithCertificate()`); this repo says who, with its accounts in `support/accounts.ts`.
 - **What only this app needs stays here:** its page objects (including its "couldn't sign you in"
   page), its test data and `uniqueSku()`.
 
