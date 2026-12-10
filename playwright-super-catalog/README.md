@@ -47,8 +47,8 @@ with Playwright's own test runner.
   becomes one or more scenarios. Each is named after its behavior, briefly, and tagged with its case's plan tag and
   ID, such as `@smoke @SC-002`. Scenarios that illustrate one business rule sit under `Rule:`, such as
   "Category names are unique".
-- **Step definitions** are in the `steps` folder, one file per feature. They import `Given`, `When`, `Then` and
-  `expect` from `fixtures.ts`, and ask for users by name, the same way a test does:
+- **Step definitions** are in the `steps` folder, one file per feature. They import `Given`, `When` and `Then` from
+  `fixtures.ts` and `expect` from the package, and ask for users by name, the same way a test does:
   `When('the standard user opens the Dashboard', async ({ standardUser }) => { ... })`. Steps never go in page objects.
 - **Givens are facts, set up through the API**: `Given the admin user has added a product` creates the product
   with `addProduct()` in `support/catalog-api.ts`, through the admin's own signed-in browser, so it passes the
@@ -326,7 +326,7 @@ expected account's name. If sign-in fails, it says why: what Keycloak's, the app
 [MULTI_USER_PKI_AUTH.md](MULTI_USER_PKI_AUTH.md) for why the tests sign in this way, how it runs in
 parallel, and when to change it.
 
-The step files import `When`, `Then` and `expect` from `fixtures.ts`. A step asks for
+The step files import `Given`, `When` and `Then` from `fixtures.ts`, and `expect` from the package. A step asks for
 the users it needs by name, the same way it asks for any fixture:
 
 <!-- prettier-ignore -->

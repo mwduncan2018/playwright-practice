@@ -1,5 +1,6 @@
 import { setDefaultPriority } from '../support/portal-api';
-import { After, expect, Given, Then, When } from '../fixtures';
+import { expect } from '@super-apps/test-package';
+import { After, Given, Then, When } from '../fixtures';
 
 After({ tags: '@SP-010' }, async ({ standardSideUser }) => {
   await setDefaultPriority(standardSideUser.page.request, 'Normal');

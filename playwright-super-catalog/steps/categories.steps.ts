@@ -1,5 +1,6 @@
 import { addCategory } from '../support/catalog-api';
-import { expect, Given, Then, When } from '../fixtures';
+import { expect } from '@super-apps/test-package';
+import { Given, Then, When } from '../fixtures';
 import { newTestCategory } from '../test-data';
 
 Given('a category name no other category uses', async ({ scenarioContext }) => {

@@ -1,6 +1,7 @@
 import { approveRequest, submitRequest } from '../support/portal-api';
 import { account } from '../support/accounts';
-import { expect, Given, Then, When } from '../fixtures';
+import { expect } from '@super-apps/test-package';
+import { Given, Then, When } from '../fixtures';
 import { KEYBOARD_REQUEST } from '../test-data';
 
 const defaultColumnNames = ['Number', 'Title', 'Type', 'Requester', 'Priority', 'Status', 'Submitted'];

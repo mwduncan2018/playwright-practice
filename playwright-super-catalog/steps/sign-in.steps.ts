@@ -1,4 +1,5 @@
-import { expect, Given, Then, When } from '../fixtures';
+import { expect } from '@super-apps/test-package';
+import { Given, Then, When } from '../fixtures';
 
 When('the standard user signs out', async ({ standardUser }) => {
   await standardUser.navbarPage.userMenuButton.click();

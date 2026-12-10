@@ -131,8 +131,6 @@ export const test = base.extend<AppFixtures>({
 });
 
 export const { Given, When, Then } = createBdd(test);
-
-export { expect } from '@super-apps/test-package';
 ```
 
 `signIn()` goes to the app's home page (`/`, from the config's `baseURL`). Keycloak signs the user in on the way,
@@ -150,7 +148,8 @@ worked and that it's the right account.
 | The user fixtures | One per account your scenarios use: the same five lines with the fixture's name and its account |
 
 Add your other fixtures, such as test data or a `scenarioContext`, to `AppFixtures` and `base.extend`, then call
-`createBdd(test)` last, so steps see every fixture.
+`createBdd(test)` last, so steps see every fixture. Step files import `Given`, `When` and `Then` from this file, and
+`expect` from the package: only the package exports it.
 
 ## How a scenario uses a user
 

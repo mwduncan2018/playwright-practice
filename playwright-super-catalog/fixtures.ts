@@ -99,5 +99,3 @@ export const test = base.extend<CatalogFixtures>({
 });
 
 export const { Given, When, Then } = createBdd(test);
-
-export { expect } from '@super-apps/test-package';

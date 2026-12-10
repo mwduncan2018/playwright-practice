@@ -1,6 +1,7 @@
 import { submitRequest } from '../support/portal-api';
 import { account } from '../support/accounts';
-import { expect, Given, Then, When } from '../fixtures';
+import { expect } from '@super-apps/test-package';
+import { Given, Then, When } from '../fixtures';
 import { CUSTOMER_CRM_REQUEST, HEADSET_REQUEST, TABLEAU_REQUEST } from '../test-data';
 
 const approvalNote = 'Approved for this quarter.';

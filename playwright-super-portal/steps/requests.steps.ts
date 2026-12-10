@@ -1,5 +1,6 @@
 import { submitRequest } from '../support/portal-api';
-import { expect, Given, Then, When } from '../fixtures';
+import { expect } from '@super-apps/test-package';
+import { Given, Then, When } from '../fixtures';
 import { KEYBOARD_REQUEST } from '../test-data';
 
 const commentText = 'Any full-size keyboard is fine.';
