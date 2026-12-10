@@ -12,7 +12,7 @@
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
-    "@super-apps/test-package": "file:../playwright-package/releases/super-apps-test-package-7.0.0.tgz",
+    "@super-apps/test-package": "file:../playwright-package/releases/super-apps-test-package-8.0.0.tgz",
     "@types/node": "^26.6.6",
     "eslint": "^10.15.0",
     "eslint-plugin-playwright": "^2.12.2",

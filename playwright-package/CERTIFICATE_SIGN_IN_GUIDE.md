@@ -20,7 +20,6 @@ the `playwright-practice` repo.
 | --- | --- |
 | Are the certificates `.pfx` (or `.p12`) files, or PEM files (a certificate and a separate key)? | `Certificate` and `newCertificateContext()`: see "PEM files" below |
 | One passphrase for every certificate in a repo, or one per certificate? | `certificate()` reads one passphrase variable |
-| What are the certificate files named? | `certificate()` builds `<username>.pfx` |
 | Does only Keycloak's address ask for the certificate, or the apps' addresses too? | `newCertificateContext()`: one `clientCertificates` entry per address |
 | What does an app show once someone is signed in, such as a user menu with their name? | Each consumer's `signIn()` |
 | Does Keycloak show a "You will be logged in as …" page? | Each consumer's `signIn()` needs a step that selects Continue |
@@ -54,9 +53,9 @@ export interface Certificate {
   passphrase: string;
 }
 
-export function certificate(username: string): Certificate {
+export function certificate(fileName: string): Certificate {
   return {
-    pfxPath: path.join(process.env.TEST_CERTIFICATE_FOLDER!, `${username}.pfx`),
+    pfxPath: path.join(process.env.TEST_CERTIFICATE_FOLDER!, fileName),
     passphrase: process.env.TEST_CERTIFICATE_PASSPHRASE!,
   };
 }
@@ -69,13 +68,13 @@ export function newCertificateContext(browser: Browser, userCertificate: Certifi
 }
 ```
 
-- `certificate()` turns a username into the certificate's file and passphrase. It's a convenience: a consumer whose
-  files don't fit can build a `Certificate` itself.
+- `certificate()` turns a certificate's file name, such as `Test Admin T001.p12`, into its full path and passphrase.
+  Each consumer passes the name its file was issued with, so the package assumes nothing about how files are named.
+  `.p12` and `.pfx` are the same format, and Playwright's `pfxPath` takes either.
 - `newCertificateContext()` opens a new browser context, a private browser with its own cookies, with the certificate
   attached. Playwright offers it only to Keycloak's origin (scheme, host and port). Playwright opens the file here,
   so a wrong path or passphrase fails here.
-- Change the variable names to yours, and the file name if yours aren't `<username>.pfx`. The `!` tells TypeScript the
-  variable is set; nothing checks it at run time.
+- Change the variable names to yours. The `!` tells TypeScript the variable is set; nothing checks it at run time.
 
 ### `src/index.ts`
 
@@ -87,7 +86,7 @@ export { type Certificate, certificate, newCertificateContext } from './auth/cer
 
 ### PEM files
 
-If the certificates are a certificate file and a key file instead of one `.pfx`:
+If the certificates are a certificate file and a key file instead of one `.p12` or `.pfx` file:
 
 ```ts
 export interface Certificate {
@@ -200,8 +199,8 @@ yarn playwright test --grep "@smoke"
 
 | The error | What it usually means |
 | --- | --- |
-| `ENOENT: no such file or directory, open '…\<username>.pfx'` | The file isn't there: check the certificate folder variable and the file names |
-| `browser.newContext: Failed to load client certificate: mac verify failure` | The passphrase is wrong, or the file is PEM rather than `.pfx` |
+| `ENOENT: no such file or directory, open '…\Test Admin T001.p12'` | The file isn't there: check the certificate folder variable, and the file name the consumer passes to `certificate()` |
+| `browser.newContext: Failed to load client certificate: mac verify failure` | The passphrase is wrong, or the file is PEM rather than `.p12` or `.pfx` |
 | `page.goto: net::ERR_ABORTED` | The browser had no certificate for Keycloak's address: check `TEST_KEYCLOAK_URL` |
 | `Signed in as <name>.` failed, with the user menu never found | Sign-in didn't finish. Open the failure's trace in the HTML report: Keycloak's error page means it refused the certificate, oauth2-proxy's means the proxy failed, the app's own page means the app refused the user, and a confirmation page means `signIn()` needs to select Continue. If the app is still loading, the check's 5 seconds were too short for that environment: give it a timeout, such as `toContainText(userAccount.name, { timeout: 15_000 })`. |
 | `Signed in as <name>.` failed, with a different name | Sign-in worked, but as someone else: the certificate is matched to the wrong account |

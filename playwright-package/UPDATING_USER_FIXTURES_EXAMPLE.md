@@ -10,7 +10,7 @@ Update it in the same change, before the release, whenever one of these changes:
 
 | What changed | Where |
 | --- | --- |
-| `certificate()`: its parameters, what it returns, or the file name it builds (`<username>.pfx`) | `src/auth/certificate.ts` |
+| `certificate()`: its parameters, what it returns, or how it finds the file | `src/auth/certificate.ts` |
 | `newCertificateContext()`: its parameters or what it returns | `src/auth/certificate.ts` |
 | The environment variables sign-in reads: `TEST_KEYCLOAK_URL`, `TEST_CERTIFICATE_FOLDER`, `TEST_CERTIFICATE_PASSPHRASE` | `src/auth/certificate.ts`, `src/config/define-playwright-config.ts` |
 | What the package exports, such as `test`, `expect` or the sign-in functions | `src/index.ts` |

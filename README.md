@@ -62,7 +62,8 @@ the container is created.
 
 Both apps share these users. None has a password: each signs in with their own certificate, whose
 common name is the username. Docker makes them in the git-ignored `pki/certs`, and each test repo
-commits encrypted copies of the ones it uses in its `certs/` folder.
+commits encrypted copies of the ones it uses in its `certs/` folder, renamed in work's pattern as `.p12` files,
+such as `Test Admin T001.p12` for admin1.
 
 | Username | Name | Role |
 | --- | --- | --- |
@@ -118,14 +119,14 @@ about sign-in in `localStorage`. Where they differ, or guess, it's listed here.
 | One session cookie per app | Two, `_oauth2_proxy_0` and `_oauth2_proxy_1`: a test that deletes the session cookie by name needs both |
 | The apps use plain HTTP, so their cookie isn't `Secure` | Not checked |
 | `localStorage` is empty, apart from an admin's column choices in Super Portal | UI preferences (theme, animations) |
-| Docker makes the certificates in `pki/certs`, and each test repo commits copies of the ones it uses | They're issued to you, and each repo commits the encrypted ones its accounts use |
+| Docker makes the certificates in `pki/certs`, and each test repo commits copies of the ones it uses, renamed like work's `.p12` files (`Test Admin T001.p12`) | They're issued to you, and each repo commits the encrypted ones its accounts use |
 
 | Guessed here, not checked at work | If work differs |
 | --- | --- |
 | Keycloak's confirmation page ("You will be logged in as …") is turned off; Keycloak shows it by default | Each test repo's `signIn()` in `fixtures.ts` needs a step that clicks Continue |
 | oauth2-proxy sends the browser straight to Keycloak, with no "Sign in with" page | Each test repo's `signIn()` in `fixtures.ts` needs a step that clicks through it |
 | Only Keycloak's address asks for the certificate | The other address goes in `newCertificateContext()` in `playwright-package` |
-| A certificate's common name is the username | `ACCOUNTS` in each test repo's `support/accounts.ts` holds work's usernames and names; nothing else changes |
+| A certificate's common name is the username | `ACCOUNTS` in each test repo's `support/accounts.ts` holds work's usernames, names and certificate file names; nothing else changes |
 | oauth2-proxy renews the session after 4 minutes and its cookie lasts 8 hours (its defaults are no renewal and 7 days); Keycloak keeps its defaults: 5-minute access tokens, sessions that end after 30 idle minutes or 10 hours, refresh tokens that can be used more than once | How long a saved or shared session lasts |
 | API calls go to the app's own address with `Authorization: Bearer`, but the back end uses the token the proxy forwards, so a stale or wrong Bearer token has no effect | A page left open past its token's lifetime, or a test that calls the API with an old token, gets 401s |
 | After a 401 a page signs in again by itself; this was made up for these apps | A session problem these apps hide fails the test at work |

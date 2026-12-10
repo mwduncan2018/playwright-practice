@@ -1,8 +1,8 @@
 # Super Catalog Manual Test Plan
 
 - **Application:** Super Catalog
-- **Version:** 1.7
-- **Date:** 2026-12-08
+- **Version:** 1.8
+- **Date:** 2026-12-10
 - **Automated tests:** playwright-super-catalog
 
 ## 1. Purpose
@@ -22,7 +22,7 @@ This plan checks Super Catalog's sign-in, dashboard, product list, product chang
 | Admin | admin1, admin2, admin3, admin4 | Create, change and delete records, and see the activity log. |
 | Standard user | standard1, standard2, standard3, standard4 | View everything, change nothing. |
 
-There are no passwords. Each account signs in with its own client certificate, whose common name (CN) is the username. Certificates come from the test team, and the test repo keeps its accounts' encrypted .pfx files in certs/; other environments' passphrases are never kept in the repo. In the local environment, `docker compose up` creates them in pki/certs, one .pfx file per account, and the test repo keeps copies.
+There are no passwords. Each account signs in with its own client certificate, whose common name (CN) is the username. Certificates come from the test team, and the test repo keeps its accounts' encrypted .p12 files in certs/; other environments' passphrases are never kept in the repo. In the local environment, `docker compose up` creates them in pki/certs, one .pfx file per account, and the test repo keeps copies as .p12 files named like the test team's, such as Test Admin T001.p12.
 
 ## 4. How to use this plan
 

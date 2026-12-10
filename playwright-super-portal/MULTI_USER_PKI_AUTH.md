@@ -28,10 +28,10 @@ confirmation page Keycloak shows by default).
 Sign-in lives in the test package, `@super-apps/test-package`, built in `playwright-package` (see the README's
 "The test package"). Each
 user fixture is written out in the app's `fixtures.ts`, and uses the package's two functions with what only the app
-knows: the account, its certificate (`certificate(username)`), the app's page objects and its user menu. Each user
+knows: the account, its certificate file (`certificate(fileName)`), the app's page objects and its user menu. Each user
 fixture:
 
-1. Opens a browser context with the account's `.pfx` (`newCertificateContext()`), through Playwright's
+1. Opens a browser context with the account's `.p12` file (`newCertificateContext()`), through Playwright's
    `clientCertificates` option, for Keycloak's address only (`TEST_KEYCLOAK_URL`).
 2. Opens a page, builds the app's page objects on it, and goes to `/` (`signIn()`). `oauth2-proxy` sends the
    browser to Keycloak, which reads the certificate and sends it back signed in.
@@ -45,14 +45,15 @@ scenario signs in only the users its steps ask for, and all of them before its f
 
 ## Users and accounts
 
-The accounts are in `ACCOUNTS` in `support/accounts.ts`. Each one's `.pfx` is in
-`TEST_CERTIFICATE_FOLDER`, which is `certs/` in this repo, named after its username.
+The accounts are in `ACCOUNTS` in `support/accounts.ts`. Each one's certificate is a `.p12` file in
+`TEST_CERTIFICATE_FOLDER`, which is `certs/` in this repo, under the name in its `certificateFile`. The names
+follow work's pattern, not the usernames.
 
-| Fixture            | Account key     | Username    | Use it for                                                       |
-| ------------------ | --------------- | ----------- | ---------------------------------------------------------------- |
-| `standardUser`     | `standard`      | `standard1` | Most tests: shared by many tests at the same time                |
-| `adminUser`        | `admin`         | `admin1`    | Admin tests: also shared                                         |
-| `standardSideUser` | `standard-side` | `standard2` | A test that changes the user's own data. Tag it `@side-account`  |
+| Fixture            | Account key     | Username    | Certificate file      | Use it for                                                      |
+| ------------------ | --------------- | ----------- | --------------------- | --------------------------------------------------------------- |
+| `standardUser`     | `standard`      | `standard1` | `Test User T001.p12`  | Most tests: shared by many tests at the same time               |
+| `adminUser`        | `admin`         | `admin1`    | `Test Admin T001.p12` | Admin tests: also shared                                        |
+| `standardSideUser` | `standard-side` | `standard2` | `Test User T002.p12`  | A test that changes the user's own data. Tag it `@side-account` |
 
 ## Parallel runs
 
@@ -99,7 +100,7 @@ on this stack showed:
 Keep the features, steps and user fixtures as they are. Change only the test package (release a new version and install it in each repo) and `fixtures.ts`
 if one of these turns up at work:
 
-- **Test accounts have no `.pfx` files** (certificates on smart cards only): nothing can sign in
+- **Test accounts have no `.p12` or `.pfx` files** (certificates on smart cards only): nothing can sign in
   unattended. Ask for certificate files for the test accounts.
 - **A page comes between choosing the certificate and the app:** Keycloak's "You will be logged in
   as …" confirmation, which Keycloak shows unless it's turned off, or an oauth2-proxy "Sign in with"
@@ -120,7 +121,7 @@ if one of these turns up at work:
 
 ## Certificates, traces and reports
 
-- Certificates are in the repo, encrypted, and other environments' passphrases never are: the `.pfx`
+- Certificates are in the repo, encrypted, and other environments' passphrases never are: the `.p12`
   files are committed in `certs/`, and `TEST_CERTIFICATE_PASSPHRASE` comes from `.env` locally, and from a
   masked variable in a pipeline. Only the local Docker environment's passphrase is in `.env.example`. The passphrase is only passed to the browser context, never typed into a page.
 - A trace records each signed-in user's access token in its network requests, and their sign-in
@@ -132,10 +133,10 @@ if one of these turns up at work:
 ## Adding a user
 
 1. Create the user in Keycloak, with a certificate whose Common Name is the username, and put its
-   `.pfx` in this repo's `certs/` folder.
-2. Add the account to `ACCOUNTS` in `support/accounts.ts`.
+   `.p12` file in this repo's `certs/` folder.
+2. Add the account to `ACCOUNTS` in `support/accounts.ts`, with that file's name as its `certificateFile`.
 3. Add the fixture to the app's `fixtures.ts`: its type in the `PortalFixtures` type, and
-   the fixture itself, written like `adminUser`: `newCertificateContext(browser, certificate(account('approver').username))`,
+   the fixture itself, written like `adminUser`: `newCertificateContext(browser, certificate(account('approver').certificateFile))`,
    `signIn(browserContext, 'approver', baseURL)`, `use`, then close the browser context.
 4. If the user's own data gets changed by tests, give it a tag check like `@side-account` and a
    project of its own in the test package's config.

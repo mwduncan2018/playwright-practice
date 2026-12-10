@@ -113,23 +113,25 @@ A variable set in the shell overrides `.env`. A pipeline has no `.env`, so it mu
 | `TEST_TRACE`           | When a test's trace is recorded and kept       | A trace mode, listed in `.env.example`              | `on-first-retry`                 |
 | `TEST_HISTORY_KEEP`    | How many local runs `playwright-history` keeps | A whole number                                      | `20`                             |
 | `TEST_KEYCLOAK_URL`    | Keycloak's address, which asks for certificates | A full URL, like `https://localhost:8443`          | Signing in fails                 |
-| `TEST_CERTIFICATE_FOLDER` | The folder of the accounts' `.pfx` files    | A path from this folder: `certs`                     | Signing in fails                 |
-| `TEST_CERTIFICATE_PASSPHRASE` | The passphrase of the `.pfx` files      | The local one is in `.env.example`                  | Signing in fails                 |
+| `TEST_CERTIFICATE_FOLDER` | The folder of the accounts' `.p12` files    | A path from this folder: `certs`                     | Signing in fails                 |
+| `TEST_CERTIFICATE_PASSPHRASE` | The passphrase of the `.p12` files      | The local one is in `.env.example`                  | Signing in fails                 |
 
 
-- Each test account signs in with its own client certificate, `<username>.pfx` in
-  `TEST_CERTIFICATE_FOLDER`, such as `admin1.pfx`. Super Portal's tests use admin1,
+- Each test account signs in with its own client certificate, a `.p12` file in
+  `TEST_CERTIFICATE_FOLDER` named like work's, such as `Test Admin T001.p12` for admin1. Super Portal's tests use admin1,
   standard1 and standard2. The browser presents the certificate to `TEST_KEYCLOAK_URL` and to no other
   site. Keycloak's own HTTPS certificate comes from the local test CA, so the package's config sets
   `ignoreHTTPSErrors`.
 - `msedge` and `chrome` run the Microsoft Edge and Google Chrome installed on the machine. The other
   three are browsers Playwright downloads, which aren't digitally signed, so Windows Smart App Control
   can block them. Where it's turned on, use `msedge` or `chrome`.
-- The accounts' `.pfx` files are committed in `certs/`, each encrypted with its passphrase. Only the local
+- The accounts' `.p12` files are committed in `certs/`, each encrypted with its passphrase. Only the local
   Docker environment's passphrase is written down, in `.env.example`; any other environment's never goes
   in the repo: it's in `.env` locally, and a masked variable in a pipeline. The files are copies of
-  the ones the local Docker environment creates in `pki/certs`. If that folder is made again, copy the
-  new files into `certs/` and commit them, as you would renewed certificates at work.
+  the `.pfx` files the local Docker environment creates in `pki/certs`, renamed in work's pattern: `admin1.pfx`
+  is `Test Admin T001.p12`, and each account's file name is its `certificateFile` in `support/accounts.ts`. If
+  that folder is made again, copy the new files into `certs/` under those names and commit them, as you would
+  renewed certificates at work.
 - No test types a secret: the passphrase is only passed to the browser context, never typed into a
   page. A trace still records each signed-in user's access token, in `/api/me`'s response and each
   API call's `Authorization` header, and their sign-in cookies: the app's `oauth2-proxy` cookie, and

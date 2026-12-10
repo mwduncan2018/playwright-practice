@@ -8,7 +8,7 @@ The package gives you two functions:
 
 | From the package | What it does |
 | --- | --- |
-| `certificate(username)` | Returns `{ pfxPath, passphrase }` for `<TEST_CERTIFICATE_FOLDER>/<username>.pfx`, with `TEST_CERTIFICATE_PASSPHRASE` |
+| `certificate(fileName)` | Returns `{ pfxPath, passphrase }` for `<TEST_CERTIFICATE_FOLDER>/<fileName>`, with `TEST_CERTIFICATE_PASSPHRASE` |
 | `newCertificateContext(browser, certificate)` | Opens a new browser context with the certificate attached, for `TEST_KEYCLOAK_URL`'s address only |
 
 Signing in needs nothing more: the fixture goes to the app, oauth2-proxy sends the browser to Keycloak, Keycloak reads
@@ -35,7 +35,8 @@ The repo's `package.json` lists only the package, which brings Playwright and pl
 the package too, including `createBdd` and types such as `Page`.
 
 
-Commit each account's encrypted certificate as `certs/<username>.pfx`, and set these variables. Locally they go in
+Commit each account's encrypted certificate in `certs/` under the name it was issued with, such as
+`certs/Test Admin T001.p12`, and set these variables. Locally they go in
 `.env`; in a pipeline they're CI variables, with the passphrase masked.
 
 ```bash
@@ -49,7 +50,7 @@ TEST_CERTIFICATE_PASSPHRASE=the certificates' passphrase
 Two lines keep this safe in git:
 
 - `.gitignore`: `.env`, so the passphrase is never committed.
-- `.gitattributes`: `*.pfx binary`, so line-ending conversion can never change a certificate file.
+- `.gitattributes`: `*.p12 binary`, so line-ending conversion can never change a certificate file.
 
 ## 2. `support/accounts.ts`
 
@@ -62,11 +63,12 @@ export interface Account {
   readonly role: Role;
   readonly username: string;
   readonly name: string;
+  readonly certificateFile: string;
 }
 
 const ACCOUNTS = {
-  admin: { role: 'admin', username: 'admin1', name: 'Admin One' },
-  standard: { role: 'standard', username: 'standard1', name: 'Standard One' },
+  admin: { role: 'admin', username: 'admin1', name: 'Admin One', certificateFile: 'Test Admin T001.p12' },
+  standard: { role: 'standard', username: 'standard1', name: 'Standard One', certificateFile: 'Test User T001.p12' },
 } as const satisfies Record<string, Account>;
 
 export type AccountName = keyof typeof ACCOUNTS;
@@ -76,8 +78,8 @@ export function account(accountName: AccountName): Account {
 }
 ```
 
-Each `username` is the certificate's Common Name, and its file is `certs/<username>.pfx`. `name` is what the app
-shows in its user menu once that user is signed in.
+`certificateFile` is the account's certificate in `certs/`, named as it was issued. `username` is the account's
+username, and `name` is what the app shows in its user menu once that user is signed in.
 
 ## 3. `fixtures.ts`
 
@@ -116,14 +118,14 @@ type AppFixtures = {
 
 export const test = base.extend<AppFixtures>({
   standardUser: async ({ browser }, use) => {
-    const browserContext = await newCertificateContext(browser, certificate(account('standard').username));
+    const browserContext = await newCertificateContext(browser, certificate(account('standard').certificateFile));
     const standardUser = await signIn(browserContext, 'standard');
     await use(standardUser);
     await browserContext.close();
   },
 
   adminUser: async ({ browser }, use) => {
-    const browserContext = await newCertificateContext(browser, certificate(account('admin').username));
+    const browserContext = await newCertificateContext(browser, certificate(account('admin').certificateFile));
     const adminUser = await signIn(browserContext, 'admin');
     await use(adminUser);
     await browserContext.close();

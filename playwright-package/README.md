@@ -19,7 +19,7 @@ The package knows no users, roles, apps or test data. Each consumer repo supplie
 certificates, page objects and test data, and calls `createBdd()` on its own `test`, so its steps see
 every fixture it adds. Anything only one app needs stays in that app's repo.
 
-The package attaches a user's certificate to a browser: `certificate()` finds the user's `.pfx` and passphrase, and
+The package attaches a user's certificate to a browser: `certificate()` finds a certificate file by its name, with the passphrase, and
 `newCertificateContext()` opens a browser context with it, offered only to Keycloak. Each consumer builds its own
 users in its `fixtures.ts`: it opens that context, goes to the app, which signs in through Keycloak by itself, and
 checks that the user menu shows the user's name. See [USER_FIXTURES_EXAMPLE.md](USER_FIXTURES_EXAMPLE.md).

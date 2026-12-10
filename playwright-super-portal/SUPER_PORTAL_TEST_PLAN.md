@@ -1,8 +1,8 @@
 # Super Portal Manual Test Plan
 
 - **Application:** Super Portal
-- **Version:** 1.9
-- **Date:** 2026-12-08
+- **Version:** 1.10
+- **Date:** 2026-12-10
 - **Automated tests:** playwright-super-portal
 
 ## 1. Purpose
@@ -22,7 +22,7 @@ This plan checks Super Portal's request wizards, how requests are followed, canc
 | Admin | admin1, admin2, admin3, admin4 | Approve and reject other people's requests, see everyone's requests and reports, and add announcements. |
 | Standard user | standard1, standard2, standard3, standard4 | Make requests and follow their own. |
 
-There are no passwords. Each account signs in with its own client certificate, whose common name (CN) is the username. Certificates come from the test team, and the test repo keeps its accounts' encrypted .pfx files in certs/; other environments' passphrases are never kept in the repo. In the local environment, `docker compose up` creates them in pki/certs, one .pfx file per account, and the test repo keeps copies.
+There are no passwords. Each account signs in with its own client certificate, whose common name (CN) is the username. Certificates come from the test team, and the test repo keeps its accounts' encrypted .p12 files in certs/; other environments' passphrases are never kept in the repo. In the local environment, `docker compose up` creates them in pki/certs, one .pfx file per account, and the test repo keeps copies as .p12 files named like the test team's, such as Test Admin T001.p12.
 
 ## 4. How to use this plan
 

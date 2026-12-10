@@ -40,7 +40,8 @@ Windows then has to be imported again, and each test repo's copies in `certs/` r
 
 ## Signing in by hand
 
-The Playwright tests read their own copies of the `.pfx` files, in each test repo's `certs/` folder, so they
+The Playwright tests read their own copies of the `.pfx` files, renamed like work's `.p12` files (`admin1.pfx` is
+`Test Admin T001.p12`), in each test repo's `certs/` folder, so they
 need nothing installed. To use the apps
 yourself in Edge or Chrome, put the users' certificates into Windows. From the repo root:
 

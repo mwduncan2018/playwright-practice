@@ -81,14 +81,14 @@ type PortalFixtures = {
 
 export const test = base.extend<PortalFixtures>({
   standardUser: async ({ browser }, use) => {
-    const browserContext = await newCertificateContext(browser, certificate(account('standard').username));
+    const browserContext = await newCertificateContext(browser, certificate(account('standard').certificateFile));
     const standardUser = await signIn(browserContext, 'standard');
     await use(standardUser);
     await browserContext.close();
   },
 
   adminUser: async ({ browser }, use) => {
-    const browserContext = await newCertificateContext(browser, certificate(account('admin').username));
+    const browserContext = await newCertificateContext(browser, certificate(account('admin').certificateFile));
     const adminUser = await signIn(browserContext, 'admin');
     await use(adminUser);
     await browserContext.close();
@@ -98,7 +98,7 @@ export const test = base.extend<PortalFixtures>({
     if (!testInfo.tags.includes('@side-account')) {
       throw new SideAccountTagMissingError();
     }
-    const browserContext = await newCertificateContext(browser, certificate(account('standard-side').username));
+    const browserContext = await newCertificateContext(browser, certificate(account('standard-side').certificateFile));
     const standardSideUser = await signIn(browserContext, 'standard-side');
     await use(standardSideUser);
     await browserContext.close();

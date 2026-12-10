@@ -7,9 +7,9 @@ export interface Certificate {
   passphrase: string;
 }
 
-export function certificate(username: string): Certificate {
+export function certificate(fileName: string): Certificate {
   return {
-    pfxPath: path.join(process.env.TEST_CERTIFICATE_FOLDER!, `${username}.pfx`),
+    pfxPath: path.join(process.env.TEST_CERTIFICATE_FOLDER!, fileName),
     passphrase: process.env.TEST_CERTIFICATE_PASSPHRASE!,
   };
 }
