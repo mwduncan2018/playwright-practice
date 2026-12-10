@@ -1,5 +1,5 @@
-import type { BrowserContext, Page } from '@playwright/test';
-import { certificate, newCertificateContext, signInWithCertificate, test as base } from '@super-apps/test-package';
+import type { Page } from '@playwright/test';
+import { certificate, type SignedInUser, signedInUserFixture, type SignedOutUser, signedOutUserFixture, test as base, testDataFixture } from '@super-apps/test-package';
 import { createBdd } from 'playwright-bdd';
 
 import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
@@ -57,29 +57,16 @@ function createPortalPages(page: Page) {
 
 type PortalPages = ReturnType<typeof createPortalPages>;
 
-interface SignedOutPortalUser extends PortalPages {
-  page: Page;
-}
-
-interface PortalUser extends SignedOutPortalUser {
-  account: Account;
-}
-
-async function signIn(browserContext: BrowserContext, accountName: AccountName, baseURL: string | undefined): Promise<PortalUser> {
+function signedInAs(accountName: AccountName) {
   const userAccount = account(accountName);
-  const page = await browserContext.newPage();
-  const portalPages = createPortalPages(page);
-  await signInWithCertificate(
-    page,
-    certificate(userAccount.username),
-    {
-      signedIn: portalPages.navbarPage.userMenuButton,
-      signedInAs: userAccount.name,
-      appSignInError: portalPages.appSignInErrorPage.errorMessageText,
-    },
-    baseURL,
-  );
-  return { ...portalPages, page, account: userAccount };
+  return signedInUserFixture({
+    account: userAccount,
+    certificate: certificate(userAccount.username),
+    createPages: createPortalPages,
+    signedIn: (pages) => pages.navbarPage.userMenuButton,
+    signedInAs: userAccount.name,
+    appSignInError: (pages) => pages.appSignInErrorPage.errorMessageText,
+  });
 }
 
 interface PortalScenarioContext {
@@ -88,44 +75,26 @@ interface PortalScenarioContext {
 }
 
 type PortalFixtures = {
-  standardUser: PortalUser;
-  adminUser: PortalUser;
-  standardSideUser: PortalUser;
-  signedOutUser: SignedOutPortalUser;
+  standardUser: SignedInUser<PortalPages, Account>;
+  adminUser: SignedInUser<PortalPages, Account>;
+  standardSideUser: SignedInUser<PortalPages, Account>;
+  signedOutUser: SignedOutUser<PortalPages>;
   scenarioContext: PortalScenarioContext;
 };
 
 export const test = base.extend<PortalFixtures>({
-  standardUser: async ({ browser, baseURL }, use) => {
-    const browserContext = await newCertificateContext(browser, certificate(account('standard').username));
-    const standardUser = await signIn(browserContext, 'standard', baseURL);
-    await use(standardUser);
-    await browserContext.close();
-  },
+  standardUser: signedInAs('standard'),
 
-  adminUser: async ({ browser, baseURL }, use) => {
-    const browserContext = await newCertificateContext(browser, certificate(account('admin').username));
-    const adminUser = await signIn(browserContext, 'admin', baseURL);
-    await use(adminUser);
-    await browserContext.close();
-  },
+  adminUser: signedInAs('admin'),
 
   standardSideUser: async ({ browser, baseURL }, use, testInfo) => {
     if (!testInfo.tags.includes('@side-account')) {
       throw new SideAccountTagMissingError();
     }
-    const browserContext = await newCertificateContext(browser, certificate(account('standard-side').username));
-    const standardSideUser = await signIn(browserContext, 'standard-side', baseURL);
-    await use(standardSideUser);
-    await browserContext.close();
+    await signedInAs('standard-side')({ browser, baseURL }, use);
   },
 
-  signedOutUser: async ({ browser }, use) => {
-    const browserContext = await newCertificateContext(browser, certificate(account('standard').username));
-    const page = await browserContext.newPage();
-    await use({ ...createPortalPages(page), page });
-    await browserContext.close();
-  },
+  signedOutUser: signedOutUserFixture({ certificate: certificate(account('standard').username), createPages: createPortalPages }),
 
   scenarioContext: async ({}, use) => {
     await use({} as PortalScenarioContext);

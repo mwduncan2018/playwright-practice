@@ -4,13 +4,17 @@ The package signs users in with a client certificate. It doesn't know any app's 
 so each consumer repo writes its own user fixtures. This file is the code to copy into a new consumer repo, and what
 to change in it.
 
-The package gives you three things:
+The package gives you its sign-in functions and two fixture builders. A fixture builder is a function that returns
+a fixture, so each user is one line in your `fixtures.ts`:
 
 | From the package | What it does |
 | --- | --- |
 | `certificate(username)` | Returns `{ username, pfxPath, passphrase }` for `<TEST_CERTIFICATE_FOLDER>/<username>.pfx`, with `TEST_CERTIFICATE_PASSPHRASE` |
 | `newCertificateContext(browser, certificate)` | Opens a new browser context with the certificate attached, for `TEST_KEYCLOAK_URL`'s address only |
 | `signInWithCertificate(page, certificate, checks, baseURL)` | Goes to the app, lets Keycloak sign the user in, waits for the app to show it's signed in, and explains any refusal |
+| `signedInUserFixture(options)` | Returns a fixture that opens a browser with the certificate, builds your page objects, signs in with the two functions above, hands the user to the scenario, and closes the browser afterwards |
+| `signedOutUserFixture(options)` | The same without signing in, for scenarios that test signing in |
+| `testDataFixture(create)` | Returns a fixture that gives each scenario fresh test data from your `create` function |
 
 Everything else below is the consumer's own. For a working example, see
 `playwright-super-catalog/fixtures.ts` and `playwright-super-portal/fixtures.ts`.
@@ -74,8 +78,8 @@ shows in its user menu once that user is signed in.
 ## 3. `fixtures.ts`
 
 ```ts
-import type { BrowserContext, Page } from '@playwright/test';
-import { certificate, newCertificateContext, signInWithCertificate, test as base } from '@super-apps/test-package';
+import type { Page } from '@playwright/test';
+import { certificate, type SignedInUser, signedInUserFixture, type SignedOutUser, signedOutUserFixture, test as base } from '@super-apps/test-package';
 import { createBdd } from 'playwright-bdd';
 
 import { type Account, account, type AccountName } from './support/accounts';
@@ -91,58 +95,30 @@ function createAppPages(page: Page) {
 
 type AppPages = ReturnType<typeof createAppPages>;
 
-interface SignedOutAppUser extends AppPages {
-  page: Page;
-}
-
-interface AppUser extends SignedOutAppUser {
-  account: Account;
-}
-
-async function signIn(browserContext: BrowserContext, accountName: AccountName, baseURL: string | undefined): Promise<AppUser> {
+function signedInAs(accountName: AccountName) {
   const userAccount = account(accountName);
-  const page = await browserContext.newPage();
-  const appPages = createAppPages(page);
-  await signInWithCertificate(
-    page,
-    certificate(userAccount.username),
-    {
-      signedIn: appPages.navbarPage.userMenuButton,
-      signedInAs: userAccount.name,
-      appSignInError: appPages.appSignInErrorPage.errorMessageText,
-    },
-    baseURL,
-  );
-  return { ...appPages, page, account: userAccount };
+  return signedInUserFixture({
+    account: userAccount,
+    certificate: certificate(userAccount.username),
+    createPages: createAppPages,
+    signedIn: (pages) => pages.navbarPage.userMenuButton,
+    signedInAs: userAccount.name,
+    appSignInError: (pages) => pages.appSignInErrorPage.errorMessageText,
+  });
 }
 
 type AppFixtures = {
-  standardUser: AppUser;
-  adminUser: AppUser;
-  signedOutUser: SignedOutAppUser;
+  standardUser: SignedInUser<AppPages, Account>;
+  adminUser: SignedInUser<AppPages, Account>;
+  signedOutUser: SignedOutUser<AppPages>;
 };
 
 export const test = base.extend<AppFixtures>({
-  standardUser: async ({ browser, baseURL }, use) => {
-    const browserContext = await newCertificateContext(browser, certificate(account('standard').username));
-    const standardUser = await signIn(browserContext, 'standard', baseURL);
-    await use(standardUser);
-    await browserContext.close();
-  },
+  standardUser: signedInAs('standard'),
 
-  adminUser: async ({ browser, baseURL }, use) => {
-    const browserContext = await newCertificateContext(browser, certificate(account('admin').username));
-    const adminUser = await signIn(browserContext, 'admin', baseURL);
-    await use(adminUser);
-    await browserContext.close();
-  },
+  adminUser: signedInAs('admin'),
 
-  signedOutUser: async ({ browser }, use) => {
-    const browserContext = await newCertificateContext(browser, certificate(account('standard').username));
-    const page = await browserContext.newPage();
-    await use({ ...createAppPages(page), page });
-    await browserContext.close();
-  },
+  signedOutUser: signedOutUserFixture({ certificate: certificate(account('standard').username), createPages: createAppPages }),
 });
 
 export const { Given, When, Then } = createBdd(test);
@@ -154,16 +130,17 @@ export { expect } from '@super-apps/test-package';
 
 | In the example | Change it to |
 | --- | --- |
-| `App` in `createAppPages`, `AppPages`, `AppUser`, `SignedOutAppUser` and `AppFixtures` | Your app's name, such as `createCatalogPages` and `CatalogUser` |
+| `App` in `createAppPages`, `AppPages` and `AppFixtures` | Your app's name, such as `createCatalogPages` and `CatalogPages` |
 | The page objects in `createAppPages` | Every page and component your app has. Each user gets their own set. |
-| `signedIn` | The locator your app shows once someone is signed in, such as the user menu |
+| `signedIn` | How to find the locator your app shows once someone is signed in, such as the user menu. It's a function, because the page objects don't exist until the builder opens the tab. |
 | `signedInAs` | The text that locator must contain for this user. Leave it out to skip the check. |
-| `appSignInError` | Where your app shows its own "couldn't sign you in" message. Leave it out if it has none. |
-| The user fixtures | One per account your scenarios use: the same five lines with the fixture's name and its account |
+| `appSignInError` | How to find your app's own "couldn't sign you in" message. Leave it out if it has none. |
+| The user fixtures | One line per account your scenarios use: `fixtureName: signedInAs('accountName')` |
 | `signedOutUser` | Keep it if a scenario tests signing in: the browser has a certificate but hasn't opened the app |
 
-Add your other fixtures, such as test data or a `scenarioContext`, to `AppFixtures` and `base.extend`, then call
-`createBdd(test)` last, so steps see every fixture.
+`SignedInUser<AppPages, Account>` is your page objects plus `page` and `account`; `SignedOutUser<AppPages>` is your
+page objects plus `page`. Add your other fixtures, such as test data made with `testDataFixture(newTestProduct)` or a
+`scenarioContext`, to `AppFixtures` and `base.extend`, then call `createBdd(test)` last, so steps see every fixture.
 
 ## How a scenario uses a user
 
