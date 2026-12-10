@@ -1,4 +1,12 @@
-==================== fixtures.ts ====================
+// Work's user fixtures: copy each part into its own file in the consumer repo.
+// Replace before use:
+// - <our-package>: your package's name.
+// - NavbarPage, ./pages/navbar.page and userMenuButton: your page object that shows who's signed in,
+//   and the locator with the user's name.
+// - createAppPages: add every page object your steps use.
+// - username and name for each account: name must be exactly the text the app shows for that user.
+
+// ==================== fixtures.ts ====================
 
 import { type BrowserContext, certificate, createBdd, expect, newCertificateContext, type Page, test as base } from '<our-package>';
 
@@ -58,7 +66,7 @@ export const test = base.extend<AppFixtures>({
 
 export const { Given, When, Then } = createBdd(test);
 
-==================== support/accounts.ts ====================
+// ==================== support/accounts.ts ====================
 
 export type Role = 'admin' | 'standard' | 'seta';
 
@@ -80,11 +88,3 @@ export type AccountName = keyof typeof ACCOUNTS;
 export function account(accountName: AccountName): Account {
   return ACCOUNTS[accountName];
 }
-
-==================== Replace before use ====================
-
-- <our-package>: your package's name.
-- NavbarPage, ./pages/navbar.page and userMenuButton: your page object that shows who's signed in,
-  and the locator with the user's name.
-- createAppPages: add every page object your steps use.
-- username and name for each account: name must be exactly the text the app shows for that user.
