@@ -1,19 +1,18 @@
 # User fixtures: the code a consumer repo writes
 
-The package attaches a user's client certificate to a browser. It doesn't know any app's users, roles or page
-objects, so each consumer repo writes its own user fixtures. This file is the code to copy into a new consumer repo,
-and what to change in it.
+The package builds each consumer's user fixtures, but it doesn't know any app's users, roles or page objects. So
+each consumer repo gives it three things: its accounts, a function that makes its page objects, and a check that a
+user is signed in. This file is the code to copy into a new consumer repo, and what to change in it.
 
-The package gives you two functions:
+The package gives you one function:
 
 | From the package | What it does |
 | --- | --- |
-| `certificate(fileName)` | Returns `{ pfxPath, passphrase }` for `<TEST_CERTIFICATE_FOLDER>/<fileName>`, with `TEST_CERTIFICATE_PASSPHRASE` |
-| `newCertificateContext(browser, certificate)` | Opens a new browser context with the certificate attached, for `TEST_KEYCLOAK_URL`'s address only |
+| `testWithUsers({ users, createPageObjects, checkSignedIn })` | Returns `test` with one fixture per user in `users`. Each fixture opens a browser context with the account's certificate, makes the page objects, goes to the app, runs `checkSignedIn`, and hands the user to the steps |
 
 Signing in needs nothing more: the fixture goes to the app, oauth2-proxy sends the browser to Keycloak, Keycloak reads
-the certificate and sends the browser back signed in. Everything else below is the consumer's own. For a working
-example, see `playwright-super-catalog/fixtures.ts` and `playwright-super-portal/fixtures.ts`.
+the certificate and sends the browser back signed in. For a working example, see `playwright-super-catalog/fixtures.ts`
+and `playwright-super-portal/fixtures.ts`.
 
 ## Names in this example
 
@@ -84,9 +83,9 @@ username, and `name` is what the app shows in its user menu once that user is si
 ## 3. `fixtures.ts`
 
 ```ts
-import { type BrowserContext, certificate, createBdd, expect, newCertificateContext, type Page, test as base } from '@super-apps/test-package';
+import { createBdd, expect, type Page, testWithUsers } from '@super-apps/test-package';
 
-import { type Account, account, type AccountName } from './support/accounts';
+import { account } from './support/accounts';
 import { NavbarPage } from './pages/navbar.page';
 
 function createAppPages(page: Page) {
@@ -95,63 +94,62 @@ function createAppPages(page: Page) {
   };
 }
 
-type AppPages = ReturnType<typeof createAppPages>;
-
-interface AppUser extends AppPages {
-  page: Page;
-  account: Account;
-}
-
-async function signIn(browserContext: BrowserContext, accountName: AccountName): Promise<AppUser> {
-  const userAccount = account(accountName);
-  const page = await browserContext.newPage();
-  const appPages = createAppPages(page);
-  await page.goto('/');
-  await expect(appPages.navbarPage.userMenuButton, `Signed in as ${userAccount.name}.`).toContainText(userAccount.name);
-  return { ...appPages, page, account: userAccount };
-}
-
-type AppFixtures = {
-  standardUser: AppUser;
-  adminUser: AppUser;
-};
-
-export const test = base.extend<AppFixtures>({
-  standardUser: async ({ browser }, use) => {
-    const browserContext = await newCertificateContext(browser, certificate(account('standard').certificateFile));
-    const standardUser = await signIn(browserContext, 'standard');
-    await use(standardUser);
-    await browserContext.close();
+export const test = testWithUsers({
+  users: {
+    standardUser: account('standard'),
+    adminUser: account('admin'),
   },
-
-  adminUser: async ({ browser }, use) => {
-    const browserContext = await newCertificateContext(browser, certificate(account('admin').certificateFile));
-    const adminUser = await signIn(browserContext, 'admin');
-    await use(adminUser);
-    await browserContext.close();
+  createPageObjects: createAppPages,
+  checkSignedIn: async (user) => {
+    await expect(user.navbarPage.userMenuButton, `Signed in as ${user.account.name}.`).toContainText(user.account.name);
   },
 });
 
 export const { Given, When, Then } = createBdd(test);
 ```
 
-`signIn()` goes to the app's home page (`/`, from the config's `baseURL`). Keycloak signs the user in on the way,
-with no page to fill in. Then it checks that the user menu shows the account's name, which confirms both that sign-in
-worked and that it's the right account.
+- **`users`** names each user fixture and gives its account. The package reads only the account's `certificateFile`,
+  and finds that file in `TEST_CERTIFICATE_FOLDER`. The rest of the account is yours: steps read it as
+  `adminUser.account.name`.
+- **`createPageObjects`** makes every page object your steps use, for one page. Each user gets their own set, so a step
+  writes `adminUser.navbarPage.userMenuButton`.
+- **`checkSignedIn`** runs once the user's browser has gone to the app's home page (`/`, from the config's `baseURL`).
+  Keycloak signs the user in on the way, with no page to fill in. Checking that the user menu shows the account's name
+  confirms both that sign-in worked and that it's the right account.
+
+Each user fixture has a 90-second timeout of its own, set by the package, so a slow sign-in doesn't use up the test's
+time. If the app takes long to show the user menu after sign-in, give the check a longer timeout too, such as
+`toContainText(user.account.name, { timeout: 60_000 })`.
 
 ## What to change
 
 | In the example | Change it to |
 | --- | --- |
-| `App` in `createAppPages`, `AppPages`, `AppUser` and `AppFixtures` | Your app's name, such as `createCatalogPages` and `CatalogUser` |
-| The page objects in `createAppPages` | Every page and component your app has. Each user gets their own set. |
-| `appPages.navbarPage.userMenuButton` in `signIn()` | The locator your app shows once someone is signed in, such as the user menu |
-| `userAccount.name` in `signIn()` | The text that locator shows for the signed-in user |
-| The user fixtures | One per account your scenarios use: the same five lines with the fixture's name and its account |
+| `App` in `createAppPages` | Your app's name, such as `createCatalogPages` |
+| The page objects in `createAppPages` | Every page and component your app has |
+| The users in `users` | One line per account your scenarios use: the fixture's name and its account |
+| `user.navbarPage.userMenuButton` in `checkSignedIn` | The locator your app shows once someone is signed in, such as the user menu |
+| `user.account.name` in `checkSignedIn` | The text that locator shows for the signed-in user |
 
-Add your other fixtures, such as test data or a `scenarioContext`, to `AppFixtures` and `base.extend`, then call
-`createBdd(test)` last, so steps see every fixture. Step files import `Given`, `When` and `Then` from this file, and
-`expect` from the package: only the package exports it.
+To add other fixtures, such as test data or a `scenarioContext`, extend the `test` that `testWithUsers()` returns,
+then call `createBdd(test)` last, so steps see every fixture:
+
+```ts
+type AppFixtures = {
+  scenarioContext: AppScenarioContext;
+};
+
+export const test = testWithUsers({ /* as above */ }).extend<AppFixtures>({
+  scenarioContext: async ({}, use) => {
+    await use({} as AppScenarioContext);
+  },
+});
+```
+
+The same `extend` can add a rule to one user, under the user's own name. Super Catalog and Super Portal do that for
+`standardSideUser`, which fails any scenario without the `@side-account` tag.
+
+Step files import `Given`, `When` and `Then` from this file, and `expect` from the package: only the package exports it.
 
 ## How a scenario uses a user
 
@@ -171,11 +169,11 @@ ends, each fixture closes its browser.
 
 The `Signed in as …` check fails. Open the failure's trace in the HTML report to see why: Keycloak's
 error page means it refused the certificate, oauth2-proxy's error page means the proxy failed, and the app's own page
-means the app refused the user. A wrong certificate path or passphrase fails earlier, at `newCertificateContext()`,
-with Playwright's "Failed to load client certificate".
+means the app refused the user. A wrong certificate path or passphrase fails earlier, when the package opens the
+user's browser context, with Playwright's "Failed to load client certificate".
 
 ## Keeping this file right
 
-This file isn't compiled or tested, so it's updated with every change to the package's sign-in. See
+This file isn't compiled or tested, so it's updated with every change to the package's user fixtures. See
 [UPDATING_USER_FIXTURES_EXAMPLE.md](UPDATING_USER_FIXTURES_EXAMPLE.md) for when and how. If it ever disagrees with
 `playwright-super-catalog/fixtures.ts`, that file is right.

@@ -26,17 +26,16 @@ the browser straight back, with no form and no confirmation page (the realm turn
 confirmation page Keycloak shows by default).
 
 Sign-in lives in the test package, `@super-apps/test-package`, built in `playwright-package` (see the README's
-"The test package"). Each
-user fixture is written out in the app's `fixtures.ts`, and uses the package's two functions with what only the app
-knows: the account, its certificate file (`certificate(fileName)`), the app's page objects and its user menu. Each user
-fixture:
+"The test package"). The package builds the user fixtures: the app's `fixtures.ts` calls its `testWithUsers()` with
+what only the app knows: each user's account, which names its certificate file (`certificateFile`), a function that
+makes the app's page objects, and a check that the user menu shows the account's name. Each user fixture:
 
-1. Opens a browser context with the account's `.p12` file (`newCertificateContext()`), through Playwright's
-   `clientCertificates` option, for Keycloak's address only (`TEST_KEYCLOAK_URL`).
-2. Opens a page, builds the app's page objects on it, and goes to `/` (`signIn()`). `oauth2-proxy` sends the
-   browser to Keycloak, which reads the certificate and sends it back signed in.
-3. Checks that the user menu shows the account's name. If sign-in fails, that check fails, and the failure's
-   trace in the HTML report shows why: Keycloak's error page, `oauth2-proxy`'s, or the app's.
+1. Opens a browser context with the account's `.p12` file, through Playwright's `clientCertificates` option, for
+   Keycloak's address only (`TEST_KEYCLOAK_URL`).
+2. Opens a page, builds the app's page objects on it, and goes to `/`. `oauth2-proxy` sends the browser to Keycloak,
+   which reads the certificate and sends it back signed in.
+3. Runs the app's check that the user menu shows the account's name. If sign-in fails, that check fails, and the
+   failure's trace in the HTML report shows why: Keycloak's error page, `oauth2-proxy`'s, or the app's.
 4. Hands the user, `{ ...pages, page, account }`, to the steps with `use`, then closes the context after
    the scenario.
 
@@ -104,7 +103,7 @@ if one of these turns up at work:
   unattended. Ask for certificate files for the test accounts.
 - **A page comes between choosing the certificate and the app:** Keycloak's "You will be logged in
   as …" confirmation, which Keycloak shows unless it's turned off, or an oauth2-proxy "Sign in with"
-  page. Add a step to `signIn()` in `fixtures.ts` that clicks through it. Without it, every sign-in fails
+  page. Add a step to `testWithUsers()` in the test package that clicks through it. Without it, every sign-in fails
   its "Signed in as" check.
 - **The app's own address asks for the certificate too** (Chrome's certificate dialog names the
   address that asks): add that origin to `newCertificateContext()` in the test package. Playwright
@@ -135,8 +134,6 @@ if one of these turns up at work:
 1. Create the user in Keycloak, with a certificate whose Common Name is the username, and put its
    `.p12` file in this repo's `certs/` folder.
 2. Add the account to `ACCOUNTS` in `support/accounts.ts`, with that file's name as its `certificateFile`.
-3. Add the fixture to the app's `fixtures.ts`: its type in the `PortalFixtures` type, and
-   the fixture itself, written like `adminUser`: `newCertificateContext(browser, certificate(account('approver').certificateFile))`,
-   `signIn(browserContext, 'approver', baseURL)`, `use`, then close the browser context.
+3. Add the user to `users` in the app's `fixtures.ts`, written like `adminUser`: `approverUser: account('approver')`.
 4. If the user's own data gets changed by tests, give it a tag check like `@side-account` and a
    project of its own in the test package's config.

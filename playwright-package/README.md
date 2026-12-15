@@ -10,8 +10,8 @@ way a work repo installs the published package.
 | ----------------- | --------------------------------------------------------------------------------------------------------------- |
 | `config/`         | `definePlaywrightConfig()`, which makes every repo's Playwright config, driven by the `TEST_*` environment variables |
 | `reporters/`      | The run history reporter, which keeps each local run's report in the repo's `playwright-history`                 |
-| `fixtures/`       | `test` and `expect`, which every consumer extends with its own fixtures                                         |
-| `auth/`           | Certificate sign-in through Keycloak: `certificate()` and `newCertificateContext()`                              |
+| `fixtures/`       | `test` and `expect`, and `testWithUsers()`, which builds a consumer's user fixtures                             |
+| `auth/`           | Certificate sign-in through Keycloak, which `testWithUsers()` uses: `certificate()` and `newCertificateContext()` |
 | `pages/`          | `BasePage`, which every page object extends                                                                      |
 | `test-data/`      | `uniqueSuffix()` and `dateFromToday()`                                                                           |
 
@@ -19,14 +19,26 @@ The package knows no users, roles, apps or test data. Each consumer repo supplie
 certificates, page objects and test data, and calls `createBdd()` on its own `test`, so its steps see
 every fixture it adds. Anything only one app needs stays in that app's repo.
 
-The package attaches a user's certificate to a browser: `certificate()` finds a certificate file by its name, with the passphrase, and
-`newCertificateContext()` opens a browser context with it, offered only to Keycloak. Each consumer builds its own
-users in its `fixtures.ts`: it opens that context, goes to the app, which signs in through Keycloak by itself, and
-checks that the user menu shows the user's name. See [USER_FIXTURES_EXAMPLE.md](USER_FIXTURES_EXAMPLE.md).
+The package builds each consumer's user fixtures. A consumer calls `testWithUsers()` with three things:
+
+- **`users`:** each user fixture's name and its account. The package needs only the account's
+  `certificateFile`; the rest of the account, such as the name the app shows, is the consumer's own.
+- **`createPageObjects`:** a function that makes every page object the consumer's steps use, for one page.
+- **`checkSignedIn`:** a function that checks the user is signed in, such as the user menu showing their name.
+
+It returns `test` with one fixture per user. For each user the package opens a browser context with the
+account's certificate, offered only to Keycloak (`certificate()` finds the file in `TEST_CERTIFICATE_FOLDER`,
+with `TEST_CERTIFICATE_PASSPHRASE`, and `newCertificateContext()` opens the context). It makes the page objects,
+goes to the app, which signs in through Keycloak by itself, and runs `checkSignedIn`. Then it hands the steps
+the user: every page object, plus `page` and `account`, such as `adminUser.productsPage`. It closes the browser
+context afterwards. Each user fixture has a 90-second timeout of its own, apart from the test's, for apps
+that take a long time to sign in. A consumer extends the returned `test` with its other fixtures, and can
+extend a user fixture under the same name to add a rule of its own, such as a tag check. See
+[USER_FIXTURES_EXAMPLE.md](USER_FIXTURES_EXAMPLE.md).
 
 ## How a consumer uses it
 
-- `package.json` installs a packed version: `"@super-apps/test-package": "file:../playwright-package/releases/super-apps-test-package-6.0.0.tgz"`.
+- `package.json` installs a packed version: `"@super-apps/test-package": "file:../playwright-package/releases/super-apps-test-package-9.0.0.tgz"`.
 - `playwright.config.ts` is two lines, and passes the repo's own folder:
 
   ```ts

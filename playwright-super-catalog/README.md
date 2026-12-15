@@ -26,12 +26,12 @@ the way a work repo installs the published package, and imported by name, never 
   expects this repo's layout: `features/*.feature`, `steps/*.steps.ts` and `fixtures.ts`. Its paths come
   from that folder, not from where Playwright was started, so it works from VS Code's Playwright
   extension when VS Code has the whole practice repo open.
-- **`fixtures.ts` extends the package's `test`** with this app's users, test data and `scenarioContext`,
-  then calls `createBdd(test)` itself, so steps see all of them.
-- **Each user is written out in `fixtures.ts`,** the way Playwright's docs write fixtures: open a browser with the
-  account's certificate (the package's `newCertificateContext()`), sign in (`signIn()`), hand the user to the steps
-  with `use`, and close the browser afterwards. The package attaches the certificate (`certificate()` and
-  `newCertificateContext()`); this repo says who, with its accounts in `support/accounts.ts`.
+- **The package builds the users:** `fixtures.ts` calls the package's `testWithUsers()` with this app's users and
+  their accounts (from `support/accounts.ts`), a function that makes every page object, and a check that the user
+  menu shows the user's name. The package opens each user's browser with their certificate, signs them in, runs
+  that check, hands the user to the steps, and closes the browser afterwards.
+- **`fixtures.ts` extends the `test` it gets back** with this app's test data and `scenarioContext`, and with the
+  `@side-account` tag check on `standardSideUser`, then calls `createBdd(test)` itself, so steps see all of them.
 - **What only this app needs stays here:** its page objects, its test data and `uniqueSku()`.
 
 To take a new version of the package, release it in `playwright-package`, then point this repo's

@@ -1,7 +1,7 @@
-import { type BrowserContext, certificate, createBdd, expect, newCertificateContext, type Page, test as base } from '@super-apps/test-package';
+import { createBdd, expect, type Page, testWithUsers } from '@super-apps/test-package';
 
 import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
-import { type Account, account, type AccountName } from './support/accounts';
+import { account } from './support/accounts';
 import { AccessDeniedPage } from './pages/access-denied.page';
 import { AlertsPage } from './pages/alerts.page';
 import { AllRequestsPage } from './pages/all-requests.page';
@@ -51,57 +51,31 @@ function createPortalPages(page: Page) {
   };
 }
 
-type PortalPages = ReturnType<typeof createPortalPages>;
-
-interface PortalUser extends PortalPages {
-  page: Page;
-  account: Account;
-}
-
-async function signIn(browserContext: BrowserContext, accountName: AccountName): Promise<PortalUser> {
-  const userAccount = account(accountName);
-  const page = await browserContext.newPage();
-  const portalPages = createPortalPages(page);
-  await page.goto('/');
-  await expect(portalPages.navbarPage.userMenuButton, `Signed in as ${userAccount.name}.`).toContainText(userAccount.name);
-  return { ...portalPages, page, account: userAccount };
-}
-
 interface PortalScenarioContext {
   requestNumber: string;
   testAnnouncement: TestAnnouncement;
 }
 
 type PortalFixtures = {
-  standardUser: PortalUser;
-  adminUser: PortalUser;
-  standardSideUser: PortalUser;
   scenarioContext: PortalScenarioContext;
 };
 
-export const test = base.extend<PortalFixtures>({
-  standardUser: async ({ browser }, use) => {
-    const browserContext = await newCertificateContext(browser, certificate(account('standard').certificateFile));
-    const standardUser = await signIn(browserContext, 'standard');
-    await use(standardUser);
-    await browserContext.close();
+export const test = testWithUsers({
+  users: {
+    standardUser: account('standard'),
+    adminUser: account('admin'),
+    standardSideUser: account('standard-side'),
   },
-
-  adminUser: async ({ browser }, use) => {
-    const browserContext = await newCertificateContext(browser, certificate(account('admin').certificateFile));
-    const adminUser = await signIn(browserContext, 'admin');
-    await use(adminUser);
-    await browserContext.close();
+  createPageObjects: createPortalPages,
+  checkSignedIn: async (user) => {
+    await expect(user.navbarPage.userMenuButton, `Signed in as ${user.account.name}.`).toContainText(user.account.name);
   },
-
-  standardSideUser: async ({ browser }, use, testInfo) => {
+}).extend<PortalFixtures>({
+  standardSideUser: async ({ standardSideUser }, use, testInfo) => {
     if (!testInfo.tags.includes('@side-account')) {
       throw new SideAccountTagMissingError();
     }
-    const browserContext = await newCertificateContext(browser, certificate(account('standard-side').certificateFile));
-    const standardSideUser = await signIn(browserContext, 'standard-side');
     await use(standardSideUser);
-    await browserContext.close();
   },
 
   scenarioContext: async ({}, use) => {

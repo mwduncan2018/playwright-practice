@@ -10,10 +10,10 @@ Update it in the same change, before the release, whenever one of these changes:
 
 | What changed | Where |
 | --- | --- |
-| `certificate()`: its parameters, what it returns, or how it finds the file | `src/auth/certificate.ts` |
-| `newCertificateContext()`: its parameters or what it returns | `src/auth/certificate.ts` |
+| `testWithUsers()`: its options, what it hands the steps, or what it does for each user | `src/fixtures/users.ts` |
+| `certificate()`: how it finds the file | `src/auth/certificate.ts` |
 | The environment variables sign-in reads: `TEST_KEYCLOAK_URL`, `TEST_CERTIFICATE_FOLDER`, `TEST_CERTIFICATE_PASSPHRASE` | `src/auth/certificate.ts`, `src/config/define-playwright-config.ts` |
-| What the package exports, such as `test`, `expect` or the sign-in functions | `src/index.ts` |
+| What the package exports, such as `test`, `expect` or `testWithUsers` | `src/index.ts` |
 | The way the consumer repos write their user fixtures | `playwright-super-catalog/fixtures.ts`, `playwright-super-portal/fixtures.ts` |
 
 A change inside a function that consumers don't see, such as a better error message, doesn't need it.
@@ -22,7 +22,7 @@ A change inside a function that consumers don't see, such as a better error mess
 
 1. Make the change in `src/`, then run `npm run typecheck` and `npm run lint`.
 2. Update both consumers' `fixtures.ts` to match, and run their scenarios. They're the working reference.
-3. Make the same change in `USER_FIXTURES_EXAMPLE.md`: the code blocks, the "What the package gives you" table, the
+3. Make the same change in `USER_FIXTURES_EXAMPLE.md`: the code blocks, the table of what the package gives you, the
    `.env` lines and the "What to change" table.
 4. Check that the example's code compiles, as below.
 5. Release the package as usual (see the README's "Releasing a version"), in the same commit as the example.
@@ -33,7 +33,7 @@ The example's `fixtures.ts` imports a `NavbarPage`. Super Catalog has one, so th
 runs inside `playwright-super-catalog`, against the package it has installed. Install the new release there first.
 
 1. In `playwright-super-catalog`, make a scratch folder: `example-check/`, with `support/` and `pages/` inside it.
-2. Copy the example's `support/accounts.ts` code block into `example-check/support/accounts.ts`, and its
+2. Copy the example's `support/accounts.ts` code block into `example-check/support/accounts.ts`, and its first
    `fixtures.ts` code block into `example-check/fixtures.ts`.
 3. Point the page object at Super Catalog's own, with one line in `example-check/pages/navbar.page.ts`:
    `export { NavbarPage } from '../../pages/navbar.page';`
