@@ -1,5 +1,5 @@
 import { approveRequest, submitRequest } from '../support/portal-api';
-import { account } from '../support/accounts';
+import { accounts } from '../support/accounts';
 import { expect } from '@super-apps/test-package';
 import { Given, Then, When } from '../fixtures';
 import { KEYBOARD_REQUEST } from '../test-data';
@@ -102,12 +102,12 @@ When('the admin user finds the request in All requests', async ({ adminUser, sce
 });
 
 Then('the admin user sees the request listed, with the standard user as its requester', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.allRequestsPage.requestRow(scenarioContext.requestNumber, account('standard').name), 'The admin user sees the request listed, with the standard user as its requester.').toBeVisible();
+  await expect(adminUser.allRequestsPage.requestRow(scenarioContext.requestNumber, accounts.standardUser.name), 'The admin user sees the request listed, with the standard user as its requester.').toBeVisible();
 });
 
 Then('the admin user sees it Submitted, with no one in Decided by', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.allRequestsPage.statusCell(scenarioContext.requestNumber, account('standard').name), 'The admin user sees it Submitted, with no one in Decided by.').toHaveText('Submitted');
-  await expect(adminUser.allRequestsPage.decidedByCell(scenarioContext.requestNumber, account('standard').name), 'The admin user sees it Submitted, with no one in Decided by.').toHaveText('—');
+  await expect(adminUser.allRequestsPage.statusCell(scenarioContext.requestNumber, accounts.standardUser.name), 'The admin user sees it Submitted, with no one in Decided by.').toHaveText('Submitted');
+  await expect(adminUser.allRequestsPage.decidedByCell(scenarioContext.requestNumber, accounts.standardUser.name), 'The admin user sees it Submitted, with no one in Decided by.').toHaveText('—');
 });
 
 Given("the admin user has approved the standard user's equipment request", async ({ adminUser, standardUser, scenarioContext }) => {
@@ -116,8 +116,8 @@ Given("the admin user has approved the standard user's equipment request", async
 });
 
 Then('the admin user sees it Approved, decided by the admin user', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.allRequestsPage.statusCell(scenarioContext.requestNumber, account('standard').name), 'The admin user sees it Approved, decided by the admin user.').toHaveText('Approved');
-  await expect(adminUser.allRequestsPage.decidedByCell(scenarioContext.requestNumber, account('standard').name), 'The admin user sees it Approved, decided by the admin user.').toHaveText(adminUser.account.name);
+  await expect(adminUser.allRequestsPage.statusCell(scenarioContext.requestNumber, accounts.standardUser.name), 'The admin user sees it Approved, decided by the admin user.').toHaveText('Approved');
+  await expect(adminUser.allRequestsPage.decidedByCell(scenarioContext.requestNumber, accounts.standardUser.name), 'The admin user sees it Approved, decided by the admin user.').toHaveText(accounts.adminUser.name);
 });
 
 When("the admin user filters All requests to Standard Four's requests", async ({ adminUser }) => {

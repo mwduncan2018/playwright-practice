@@ -1,4 +1,5 @@
 import { addProduct, changeProduct } from '../support/catalog-api';
+import { accounts } from '../support/accounts';
 import { expect } from '@super-apps/test-package';
 import { Given, Then, When } from '../fixtures';
 import { PRODUCT_IMAGE } from '../test-data';
@@ -28,7 +29,7 @@ Then("the admin user sees the product's page with the details entered", async ({
 });
 
 Then('the admin user sees that they created the product', async ({ adminUser }) => {
-  await expect(adminUser.productPage.createdValue, 'The admin user sees that they created the product.').toContainText(`by ${adminUser.account.name}`);
+  await expect(adminUser.productPage.createdValue, 'The admin user sees that they created the product.').toContainText(`by ${accounts.adminUser.name}`);
 });
 
 Given('the admin user has added a product', async ({ adminUser, testProduct }) => {

@@ -1,4 +1,5 @@
 import { submitRequest } from '../support/portal-api';
+import { accounts } from '../support/accounts';
 import { expect } from '@super-apps/test-package';
 import { Given, Then, When } from '../fixtures';
 import { KEYBOARD_REQUEST } from '../test-data';
@@ -52,7 +53,7 @@ Then('the standard user is told the request was cancelled', async ({ standardUse
 
 Then('the standard user sees the request as Cancelled, by them', async ({ standardUser }) => {
   await expect(standardUser.requestPage.statusValue, 'The standard user sees the request as Cancelled, by them.').toHaveText('Cancelled');
-  await expect(standardUser.requestPage.decisionAlert, 'The standard user sees the request as Cancelled, by them.').toContainText(`Cancelled by ${standardUser.account.name}`);
+  await expect(standardUser.requestPage.decisionAlert, 'The standard user sees the request as Cancelled, by them.').toContainText(`Cancelled by ${accounts.standardUser.name}`);
 });
 
 Then("the standard user isn't offered a way to cancel it again", async ({ standardUser }) => {

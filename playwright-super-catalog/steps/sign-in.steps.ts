@@ -1,3 +1,4 @@
+import { accounts } from '../support/accounts';
 import { expect } from '@super-apps/test-package';
 import { Given, Then, When } from '../fixtures';
 
@@ -21,5 +22,5 @@ When('the standard user signs in again', async ({ standardUser }) => {
 });
 
 Then('the standard user is welcomed by name on the Dashboard', async ({ standardUser }) => {
-  await expect(standardUser.dashboardPage.welcomeText, 'The standard user is welcomed by name on the Dashboard.').toHaveText(`Welcome, ${standardUser.account.name}.`);
+  await expect(standardUser.dashboardPage.welcomeText, 'The standard user is welcomed by name on the Dashboard.').toHaveText(`Welcome, ${accounts.standardUser.name}.`);
 });

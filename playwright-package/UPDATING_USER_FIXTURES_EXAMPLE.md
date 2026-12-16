@@ -32,9 +32,8 @@ A change inside a function that consumers don't see, such as a better error mess
 The example's `fixtures.ts` imports a `NavbarPage`. Super Catalog has one, so the check
 runs inside `playwright-super-catalog`, against the package it has installed. Install the new release there first.
 
-1. In `playwright-super-catalog`, make a scratch folder: `example-check/`, with `support/` and `pages/` inside it.
-2. Copy the example's `support/accounts.ts` code block into `example-check/support/accounts.ts`, and its first
-   `fixtures.ts` code block into `example-check/fixtures.ts`.
+1. In `playwright-super-catalog`, make a scratch folder: `example-check/`, with `pages/` inside it.
+2. Copy the example's first `fixtures.ts` code block into `example-check/fixtures.ts`.
 3. Point the page object at Super Catalog's own, with one line in `example-check/pages/navbar.page.ts`:
    `export { NavbarPage } from '../../pages/navbar.page';`
 4. Run `npx tsc --noEmit -p .` and `npx eslint example-check`. Both must finish with no errors.

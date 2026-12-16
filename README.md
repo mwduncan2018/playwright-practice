@@ -126,7 +126,7 @@ about sign-in in `localStorage`. Where they differ, or guess, it's listed here.
 | Keycloak's confirmation page ("You will be logged in as …") is turned off; Keycloak shows it by default | The test package's `testWithUsers()` needs a step that clicks Continue |
 | oauth2-proxy sends the browser straight to Keycloak, with no "Sign in with" page | The test package's `testWithUsers()` needs a step that clicks through it |
 | Only Keycloak's address asks for the certificate | The other address goes in `newCertificateContext()` in `playwright-package` |
-| A certificate's common name is the username | `ACCOUNTS` in each test repo's `support/accounts.ts` holds work's usernames, names and certificate file names; nothing else changes |
+| A certificate's common name is the username | Each test repo's `fixtures.ts` holds work's certificate file names, and its `support/accounts.ts` work's usernames and names; nothing else changes |
 | oauth2-proxy renews the session after 4 minutes and its cookie lasts 8 hours (its defaults are no renewal and 7 days); Keycloak keeps its defaults: 5-minute access tokens, sessions that end after 30 idle minutes or 10 hours, refresh tokens that can be used more than once | How long a saved or shared session lasts |
 | API calls go to the app's own address with `Authorization: Bearer`, but the back end uses the token the proxy forwards, so a stale or wrong Bearer token has no effect | A page left open past its token's lifetime, or a test that calls the API with an old token, gets 401s |
 | After a 401 a page signs in again by itself; this was made up for these apps | A session problem these apps hide fails the test at work |

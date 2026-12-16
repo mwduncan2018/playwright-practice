@@ -15,30 +15,30 @@ way a work repo installs the published package.
 | `pages/`          | `BasePage`, which every page object extends                                                                      |
 | `test-data/`      | `uniqueSuffix()` and `dateFromToday()`                                                                           |
 
-The package knows no users, roles, apps or test data. Each consumer repo supplies its own accounts,
+The package knows no users, roles, apps or test data. Each consumer repo supplies its own users,
 certificates, page objects and test data, and calls `createBdd()` on its own `test`, so its steps see
 every fixture it adds. Anything only one app needs stays in that app's repo.
 
 The package builds each consumer's user fixtures. A consumer calls `testWithUsers()` with three things:
 
-- **`users`:** each user fixture's name and its account. The package needs only the account's
-  `certificateFile`; the rest of the account, such as the name the app shows, is the consumer's own.
-- **`createPageObjects`:** a function that makes every page object the consumer's steps use, for one page.
-- **`checkSignedIn`:** a function that checks the user is signed in, such as the user menu showing their name.
+- **`users`:** each user fixture's name and its certificate file.
+- **`pageObjects`:** every page object the consumer's steps use. Each is a class, or an arrow function for one that
+  needs more than the page, such as a dialog's title.
+- **`visibleWhenSignedIn`:** a locator the app shows once someone is signed in, such as the user menu.
 
 It returns `test` with one fixture per user. For each user the package opens a browser context with the
-account's certificate, offered only to Keycloak (`certificate()` finds the file in `TEST_CERTIFICATE_FOLDER`,
-with `TEST_CERTIFICATE_PASSPHRASE`, and `newCertificateContext()` opens the context). It makes the page objects,
-goes to the app, which signs in through Keycloak by itself, and runs `checkSignedIn`. Then it hands the steps
-the user: every page object, plus `page` and `account`, such as `adminUser.productsPage`. It closes the browser
-context afterwards. Each user fixture has a 90-second timeout of its own, apart from the test's, for apps
-that take a long time to sign in. A consumer extends the returned `test` with its other fixtures, and can
+user's certificate, offered only to Keycloak (`certificate()` finds the file in `TEST_CERTIFICATE_FOLDER`,
+with `TEST_CERTIFICATE_PASSPHRASE`, and `newCertificateContext()` opens the context). It creates the page objects,
+goes to the app, which signs in through Keycloak by itself, and waits up to 60 seconds for the
+`visibleWhenSignedIn` locator. Then it hands the steps the user: every page object, plus `page`, such as
+`adminUser.productsPage`. It closes the browser context afterwards. Each user fixture has a 90-second timeout of
+its own, apart from the test's, for apps that take a long time to sign in. A consumer extends the returned `test` with its other fixtures, and can
 extend a user fixture under the same name to add a rule of its own, such as a tag check. See
 [USER_FIXTURES_EXAMPLE.md](USER_FIXTURES_EXAMPLE.md).
 
 ## How a consumer uses it
 
-- `package.json` installs a packed version: `"@super-apps/test-package": "file:../playwright-package/releases/super-apps-test-package-9.0.0.tgz"`.
+- `package.json` installs a packed version: `"@super-apps/test-package": "file:../playwright-package/releases/super-apps-test-package-10.0.0.tgz"`.
 - `playwright.config.ts` is two lines, and passes the repo's own folder:
 
   ```ts

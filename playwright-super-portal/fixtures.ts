@@ -1,7 +1,6 @@
-import { createBdd, expect, type Page, testWithUsers } from '@super-apps/test-package';
+import { createBdd, testWithUsers } from '@super-apps/test-package';
 
 import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
-import { account } from './support/accounts';
 import { AccessDeniedPage } from './pages/access-denied.page';
 import { AlertsPage } from './pages/alerts.page';
 import { AllRequestsPage } from './pages/all-requests.page';
@@ -21,36 +20,6 @@ import { RequestWizard } from './pages/request.wizard';
 import { SettingsPage } from './pages/settings.page';
 import type { TestAnnouncement } from './test-data';
 
-function createPortalPages(page: Page) {
-  return {
-    navbarPage: new NavbarPage(page),
-    alertsPage: new AlertsPage(page),
-    homePage: new HomePage(page),
-    newRequestPage: new NewRequestPage(page),
-    equipmentWizard: new RequestWizard(page, 'Request equipment'),
-    softwareWizard: new RequestWizard(page, 'Request software'),
-    accessWizard: new RequestWizard(page, 'Request access'),
-    requestWizard: new RequestWizard(page, /^Request (equipment|software|access)$/),
-    myRequestsPage: new MyRequestsPage(page),
-    requestPage: new RequestPage(page),
-    cancelRequestDialog: new ConfirmDialog(page, 'Cancel request', {
-      confirm: 'Cancel request',
-      dismiss: 'Keep request',
-    }),
-    approvalsPage: new ApprovalsPage(page),
-    approveDialog: new DecisionDialog(page, 'Approve'),
-    rejectDialog: new DecisionDialog(page, 'Reject'),
-    allRequestsPage: new AllRequestsPage(page),
-    columnsDialog: new ColumnsDialog(page),
-    announcementsPage: new AnnouncementsPage(page),
-    announcementWizard: new AnnouncementWizard(page),
-    announcementPage: new AnnouncementPage(page),
-    deleteAnnouncementDialog: new ConfirmDialog(page, 'Delete announcement'),
-    settingsPage: new SettingsPage(page),
-    accessDeniedPage: new AccessDeniedPage(page),
-  };
-}
-
 interface PortalScenarioContext {
   requestNumber: string;
   testAnnouncement: TestAnnouncement;
@@ -62,14 +31,38 @@ type PortalFixtures = {
 
 export const test = testWithUsers({
   users: {
-    standardUser: account('standard'),
-    adminUser: account('admin'),
-    standardSideUser: account('standard-side'),
+    standardUser: 'Test User T001.p12',
+    adminUser: 'Test Admin T001.p12',
+    standardSideUser: 'Test User T002.p12',
   },
-  createPageObjects: createPortalPages,
-  checkSignedIn: async (user) => {
-    await expect(user.navbarPage.userMenuButton, `Signed in as ${user.account.name}.`).toContainText(user.account.name);
+  pageObjects: {
+    navbarPage: NavbarPage,
+    alertsPage: AlertsPage,
+    homePage: HomePage,
+    newRequestPage: NewRequestPage,
+    equipmentWizard: (page) => new RequestWizard(page, 'Request equipment'),
+    softwareWizard: (page) => new RequestWizard(page, 'Request software'),
+    accessWizard: (page) => new RequestWizard(page, 'Request access'),
+    requestWizard: (page) => new RequestWizard(page, /^Request (equipment|software|access)$/),
+    myRequestsPage: MyRequestsPage,
+    requestPage: RequestPage,
+    cancelRequestDialog: (page) => new ConfirmDialog(page, 'Cancel request', {
+      confirm: 'Cancel request',
+      dismiss: 'Keep request',
+    }),
+    approvalsPage: ApprovalsPage,
+    approveDialog: (page) => new DecisionDialog(page, 'Approve'),
+    rejectDialog: (page) => new DecisionDialog(page, 'Reject'),
+    allRequestsPage: AllRequestsPage,
+    columnsDialog: ColumnsDialog,
+    announcementsPage: AnnouncementsPage,
+    announcementWizard: AnnouncementWizard,
+    announcementPage: AnnouncementPage,
+    deleteAnnouncementDialog: (page) => new ConfirmDialog(page, 'Delete announcement'),
+    settingsPage: SettingsPage,
+    accessDeniedPage: AccessDeniedPage,
   },
+  visibleWhenSignedIn: (user) => user.navbarPage.userMenuButton,
 }).extend<PortalFixtures>({
   standardSideUser: async ({ standardSideUser }, use, testInfo) => {
     if (!testInfo.tags.includes('@side-account')) {

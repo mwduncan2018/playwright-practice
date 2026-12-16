@@ -1,4 +1,5 @@
 import { setDefaultPriority } from '../support/portal-api';
+import { accounts } from '../support/accounts';
 import { expect } from '@super-apps/test-package';
 import { After, Given, Then, When } from '../fixtures';
 
@@ -12,7 +13,7 @@ When('the standard side user opens their settings', async ({ standardSideUser })
 });
 
 Then('the standard side user sees their username and the role standard', async ({ standardSideUser }) => {
-  await expect(standardSideUser.settingsPage.usernameValue, 'The standard side user sees their username and the role standard.').toHaveText(standardSideUser.account.username);
+  await expect(standardSideUser.settingsPage.usernameValue, 'The standard side user sees their username and the role standard.').toHaveText(accounts.standardSideUser.username);
   await expect(standardSideUser.settingsPage.rolesValue, 'The standard side user sees their username and the role standard.').toHaveText('standard');
 });
 

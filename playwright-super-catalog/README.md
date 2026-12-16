@@ -27,9 +27,9 @@ the way a work repo installs the published package, and imported by name, never 
   from that folder, not from where Playwright was started, so it works from VS Code's Playwright
   extension when VS Code has the whole practice repo open.
 - **The package builds the users:** `fixtures.ts` calls the package's `testWithUsers()` with this app's users and
-  their accounts (from `support/accounts.ts`), a function that makes every page object, and a check that the user
-  menu shows the user's name. The package opens each user's browser with their certificate, signs them in, runs
-  that check, hands the user to the steps, and closes the browser afterwards.
+  their certificate files, its page objects, and the user menu, which shows that someone is signed in. The package
+  opens each user's browser with their certificate, signs them in, waits for the user menu, hands the user to the
+  steps, and closes the browser afterwards.
 - **`fixtures.ts` extends the `test` it gets back** with this app's test data and `scenarioContext`, and with the
   `@side-account` tag check on `standardSideUser`, then calls `createBdd(test)` itself, so steps see all of them.
 - **What only this app needs stays here:** its page objects, its test data and `uniqueSku()`.
@@ -129,7 +129,7 @@ A variable set in the shell overrides `.env`. A pipeline has no `.env`, so it mu
   Docker environment's passphrase is written down, in `.env.example`; any other environment's never goes
   in the repo: it's in `.env` locally, and a masked variable in a pipeline. The files are copies of
   the `.pfx` files the local Docker environment creates in `pki/certs`, renamed in work's pattern: `admin1.pfx`
-  is `Test Admin T001.p12`, and each account's file name is its `certificateFile` in `support/accounts.ts`. If
+  is `Test Admin T001.p12`, and `fixtures.ts` gives each user's file name. If
   that folder is made again, copy the new files into `certs/` under those names and commit them, as you would
   renewed certificates at work.
 - No test types a secret: the passphrase is only passed to the browser context, never typed into a
@@ -338,7 +338,8 @@ When('the admin user selects Approve for the request, enters the note, and selec
 
 Each user gets a fresh browser context of their own, with their account's certificate and every page
 object for the app on it. A signed-in user's browser opens on the app's home page, the Dashboard, so the navbar is there from the first step.
-Each also has their `page` and their `account` (such as `adminUser.account.name`). Playwright only opens browsers for the users a test asks for, and the
+Each also has their `page`. The names and usernames steps check for are in `support/accounts.ts`, such as
+`accounts.adminUser.name`. Playwright only opens browsers for the users a test asks for, and the
 trace shows every user's page.
 
 | User               | Account   | Use it for                                                                        |

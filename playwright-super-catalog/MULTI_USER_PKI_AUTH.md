@@ -27,16 +27,16 @@ confirmation page Keycloak shows by default).
 
 Sign-in lives in the test package, `@super-apps/test-package`, built in `playwright-package` (see the README's
 "The test package"). The package builds the user fixtures: the app's `fixtures.ts` calls its `testWithUsers()` with
-what only the app knows: each user's account, which names its certificate file (`certificateFile`), a function that
-makes the app's page objects, and a check that the user menu shows the account's name. Each user fixture:
+what only the app knows: each user's certificate file, the app's page objects, and the user menu, which the app shows
+once someone is signed in (`visibleWhenSignedIn`). Each user fixture:
 
-1. Opens a browser context with the account's `.p12` file, through Playwright's `clientCertificates` option, for
+1. Opens a browser context with the user's `.p12` file, through Playwright's `clientCertificates` option, for
    Keycloak's address only (`TEST_KEYCLOAK_URL`).
-2. Opens a page, builds the app's page objects on it, and goes to `/`. `oauth2-proxy` sends the browser to Keycloak,
+2. Opens a page, creates the app's page objects on it, and goes to `/`. `oauth2-proxy` sends the browser to Keycloak,
    which reads the certificate and sends it back signed in.
-3. Runs the app's check that the user menu shows the account's name. If sign-in fails, that check fails, and the
+3. Waits up to 60 seconds for the user menu. If sign-in fails, that wait fails with the user's name, and the
    failure's trace in the HTML report shows why: Keycloak's error page, `oauth2-proxy`'s, or the app's.
-4. Hands the user, `{ ...pages, page, account }`, to the steps with `use`, then closes the context after
+4. Hands the user, every page object plus `page`, to the steps with `use`, then closes the context after
    the scenario.
 
 When bddgen writes a scenario's test, it lists every fixture the scenario's steps use. So each
@@ -44,15 +44,15 @@ scenario signs in only the users its steps ask for, and all of them before its f
 
 ## Users and accounts
 
-The accounts are in `ACCOUNTS` in `support/accounts.ts`. Each one's certificate is a `.p12` file in
-`TEST_CERTIFICATE_FOLDER`, which is `certs/` in this repo, under the name in its `certificateFile`. The names
-follow work's pattern, not the usernames.
+The users are in `users` in `fixtures.ts`, each with its certificate: a `.p12` file in `TEST_CERTIFICATE_FOLDER`,
+which is `certs/` in this repo. The file names follow work's pattern, not the usernames. The usernames and names
+the steps check for are in `support/accounts.ts`.
 
-| Fixture            | Account key     | Username    | Certificate file      | Use it for                                                      |
-| ------------------ | --------------- | ----------- | --------------------- | --------------------------------------------------------------- |
-| `standardUser`     | `standard`      | `standard1` | `Test User T001.p12`  | Most tests: shared by many tests at the same time               |
-| `adminUser`        | `admin`         | `admin1`    | `Test Admin T001.p12` | Admin tests: also shared                                        |
-| `standardSideUser` | `standard-side` | `standard2` | `Test User T002.p12`  | A test that changes the user's own data. Tag it `@side-account` |
+| Fixture            | Username    | Certificate file      | Use it for                                                      |
+| ------------------ | ----------- | --------------------- | --------------------------------------------------------------- |
+| `standardUser`     | `standard1` | `Test User T001.p12`  | Most tests: shared by many tests at the same time               |
+| `adminUser`        | `admin1`    | `Test Admin T001.p12` | Admin tests: also shared                                        |
+| `standardSideUser` | `standard2` | `Test User T002.p12`  | A test that changes the user's own data. Tag it `@side-account` |
 
 ## Parallel runs
 
@@ -104,7 +104,7 @@ if one of these turns up at work:
 - **A page comes between choosing the certificate and the app:** Keycloak's "You will be logged in
   as …" confirmation, which Keycloak shows unless it's turned off, or an oauth2-proxy "Sign in with"
   page. Add a step to `testWithUsers()` in the test package that clicks through it. Without it, every sign-in fails
-  its "Signed in as" check.
+  its wait for the user menu.
 - **The app's own address asks for the certificate too** (Chrome's certificate dialog names the
   address that asks): add that origin to `newCertificateContext()` in the test package. Playwright
   answers a certificate request only for the origins listed there.
@@ -133,7 +133,7 @@ if one of these turns up at work:
 
 1. Create the user in Keycloak, with a certificate whose Common Name is the username, and put its
    `.p12` file in this repo's `certs/` folder.
-2. Add the account to `ACCOUNTS` in `support/accounts.ts`, with that file's name as its `certificateFile`.
-3. Add the user to `users` in the app's `fixtures.ts`, written like `adminUser`: `approverUser: account('approver')`.
+2. Add the user to `users` in the app's `fixtures.ts`, with that file's name: `approverUser: 'Test Approver T001.p12'`.
+3. If a step checks the user's name or username, add them to `support/accounts.ts`.
 4. If the user's own data gets changed by tests, give it a tag check like `@side-account` and a
    project of its own in the test package's config.

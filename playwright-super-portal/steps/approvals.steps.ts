@@ -1,5 +1,5 @@
 import { submitRequest } from '../support/portal-api';
-import { account } from '../support/accounts';
+import { accounts } from '../support/accounts';
 import { expect } from '@super-apps/test-package';
 import { Given, Then, When } from '../fixtures';
 import { CUSTOMER_CRM_REQUEST, HEADSET_REQUEST, TABLEAU_REQUEST } from '../test-data';
@@ -44,7 +44,7 @@ Then('the standard user sees the request as Approved', async ({ standardUser, sc
 });
 
 Then('the standard user sees who approved it, with the note', async ({ standardUser }) => {
-  await expect(standardUser.requestPage.decisionAlert, 'The standard user sees who approved it, with the note.').toContainText(`Approved by ${account('admin').name}`);
+  await expect(standardUser.requestPage.decisionAlert, 'The standard user sees who approved it, with the note.').toContainText(`Approved by ${accounts.adminUser.name}`);
   await expect(standardUser.requestPage.decisionAlert, 'The standard user sees who approved it, with the note.').toContainText(`Note: ${approvalNote}`);
 });
 

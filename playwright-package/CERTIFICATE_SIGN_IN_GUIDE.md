@@ -10,12 +10,12 @@ the `playwright-practice` repo.
 
 ## How it works
 
-1. The consumer calls the package's `testWithUsers()` with its accounts, its page objects and a sign-in check. The
-   package returns `test` with one fixture per user.
+1. The consumer calls the package's `testWithUsers()` with its users, its page objects and what's visible once a user
+   is signed in. The package returns `test` with one fixture per user.
 2. Each user fixture opens a browser context with the user's certificate attached, offered only to Keycloak's address.
 3. It goes to the app. oauth2-proxy sends the browser to Keycloak, Keycloak reads the certificate and sends the
    browser back signed in, with no page to fill in.
-4. It runs the consumer's check, such as the app's user menu showing the user's name, and hands the user to the steps.
+4. It waits for what the consumer named, such as the app's user menu, and hands the user to the steps.
 
 ## 1. Find out first
 
@@ -24,7 +24,7 @@ the `playwright-practice` repo.
 | Are the certificates `.pfx` (or `.p12`) files, or PEM files (a certificate and a separate key)? | `Certificate` and `newCertificateContext()`: see "PEM files" below |
 | One passphrase for every certificate in a repo, or one per certificate? | `certificate()` reads one passphrase variable |
 | Does only Keycloak's address ask for the certificate, or the apps' addresses too? | `newCertificateContext()`: one `clientCertificates` entry per address |
-| What does an app show once someone is signed in, such as a user menu with their name? | Each consumer's `checkSignedIn` |
+| What does an app show once someone is signed in, such as a user menu? | Each consumer's `visibleWhenSignedIn` |
 | Does Keycloak show a "You will be logged in as …" page? | `testWithUsers()` needs a step that selects Continue |
 | Is Keycloak's HTTPS certificate trusted by the test machines? | If not, the config needs `use.ignoreHTTPSErrors: true` |
 | Which Playwright version do the repos use? | `clientCertificates` needs Playwright 1.46 or later |
@@ -82,47 +82,65 @@ export function newCertificateContext(browser: Browser, userCertificate: Certifi
 ### `src/fixtures/users.ts`
 
 ```ts
-import type { Browser, Fixtures, Page } from '@playwright/test';
+import type { Browser, Fixtures, Locator, Page } from '@playwright/test';
 
 import { certificate, newCertificateContext } from '../auth/certificate';
-import { test } from './fixtures';
+import { expect, test } from './fixtures';
 
-export type User<PageObjects, Account> = PageObjects & { page: Page; account: Account };
+type PageObjectClass<PageObject> = new (page: Page) => PageObject;
+type PageObjectFunction<PageObject> = (page: Page) => PageObject;
+type PageObjectList<PageObjects> = { [Name in keyof PageObjects]: PageObjectClass<PageObjects[Name]> | PageObjectFunction<PageObjects[Name]> };
 
-export interface UsersOptions<UserName extends string, PageObjects, Account extends { certificateFile: string }> {
-  users: Record<UserName, Account>;
-  createPageObjects: (page: Page) => PageObjects;
-  checkSignedIn: (user: User<PageObjects, Account>) => Promise<void>;
+export type User<PageObjects> = PageObjects & { page: Page };
+
+export interface UsersOptions<UserName extends string, PageObjects> {
+  users: Record<UserName, string>;
+  pageObjects: PageObjectList<PageObjects>;
+  visibleWhenSignedIn: (user: User<PageObjects>) => Locator;
 }
 
-export function testWithUsers<UserName extends string, PageObjects, Account extends { certificateFile: string }>(options: UsersOptions<UserName, PageObjects, Account>) {
+// A class is created with new; an arrow function, which has no prototype, is called.
+function createPageObjects<PageObjects>(pageObjects: PageObjectList<PageObjects>, page: Page): PageObjects {
+  const created: Partial<PageObjects> = {};
+  for (const name in pageObjects) {
+    const pageObject = pageObjects[name];
+    created[name] = pageObject.prototype
+      ? new (pageObject as PageObjectClass<PageObjects[typeof name]>)(page)
+      : (pageObject as PageObjectFunction<PageObjects[typeof name]>)(page);
+  }
+  return created as PageObjects;
+}
+
+export function testWithUsers<UserName extends string, PageObjects>(options: UsersOptions<UserName, PageObjects>) {
   const userFixtures: Record<string, unknown> = {};
-  for (const [userName, account] of Object.entries<Account>(options.users)) {
-    userFixtures[userName] = [async ({ browser }: { browser: Browser }, use: (user: User<PageObjects, Account>) => Promise<void>) => {
-      const browserContext = await newCertificateContext(browser, certificate(account.certificateFile));
+  for (const [userName, certificateFile] of Object.entries<string>(options.users)) {
+    userFixtures[userName] = [async ({ browser }: { browser: Browser }, use: (user: User<PageObjects>) => Promise<void>) => {
+      const browserContext = await newCertificateContext(browser, certificate(certificateFile));
       const page = await browserContext.newPage();
-      const user = { ...options.createPageObjects(page), page, account };
+      const user = { ...createPageObjects(options.pageObjects, page), page };
       await page.goto('/');
-      await options.checkSignedIn(user);
+      await expect(options.visibleWhenSignedIn(user), `${userName} is signed in.`).toBeVisible({ timeout: 60_000 });
       await use(user);
       await browserContext.close();
     }, { timeout: 90_000 }];
   }
-  return test.extend<Record<UserName, User<PageObjects, Account>>>(userFixtures as Fixtures<Record<UserName, User<PageObjects, Account>>>);
+  return test.extend<Record<UserName, User<PageObjects>>>(userFixtures as Fixtures<Record<UserName, User<PageObjects>>>);
 }
 ```
 
-- `test` is the package's own `test`, the one it already exports (here, playwright-bdd's).
+- `test` and `expect` are the package's own, the ones it already exports (here, playwright-bdd's `test`).
 - `testWithUsers()` makes one fixture per entry in `users`, named by its key, such as `adminUser`. Each consumer names
-  its own users and accounts, so the package assumes no roles or users. It needs only each account's `certificateFile`.
-- The generics (`UserName`, `PageObjects`, `Account`) carry each consumer's own names and page objects into the types,
-  so a step's `adminUser.productsPage` is type-checked and autocompleted.
+  its own users and gives each one's certificate file, so the package assumes no roles or users.
+- `createPageObjects()` creates every page object in the consumer's list, for one user's page. An entry is a class, or
+  an arrow function for a page object that needs more than the page, such as a dialog's title.
+- The generics (`UserName`, `PageObjects`) carry each consumer's own names and page objects into the types, so a
+  step's `adminUser.productsPage` is type-checked and autocompleted.
 - The fixtures are built in a loop, which TypeScript can't check against Playwright's fixture types, so the last line
   tells it what they are (`as Fixtures<…>`).
 - Each fixture's first parameter must stay `{ browser }`, written out like that: Playwright reads it to know which
   fixtures this one needs.
-- `{ timeout: 90_000 }` gives each user fixture its own 90 seconds, apart from the test's 30, for apps that take long
-  to sign in. Change it to suit yours.
+- `{ timeout: 90_000 }` gives each user fixture its own 90 seconds, apart from the test's 30, and the wait for
+  `visibleWhenSignedIn` gets up to 60 of them, for apps that take long to sign in. Change both to suit yours.
 
 ### `src/index.ts`
 
@@ -184,8 +202,7 @@ use: {
 
 - `baseURL`: each user fixture goes to `/`, so this must be the app's address.
 - `trace`: a failed sign-in is diagnosed from the failure's trace, which shows every page the user's browser visited,
-  so keep traces of failed tests. Playwright's failure screenshots don't help here: sign-in runs while the fixture is
-  set up, before any step, and Playwright takes those screenshots only when a step fails. This repo sets
+  so keep traces of failed tests. This repo sets
   `TEST_TRACE=retain-on-failure` in `.env`; its config's default, `on-first-retry`, records nothing without retries.
 - `ignoreHTTPSErrors: true`, only if Keycloak's HTTPS certificate isn't trusted by the test machines.
 
@@ -222,7 +239,7 @@ checking and autocomplete for these functions.
 ## 4. The order to build it in
 
 1. **The package:** `certificate.ts`, `users.ts`, the export and the config line. Type-check and lint.
-2. **One consumer:** its certificates and `.env`, `support/accounts.ts` and `fixtures.ts`, from
+2. **One consumer:** its certificates and `.env`, its page object with the user menu, and `fixtures.ts`, from
    [USER_FIXTURES_EXAMPLE.md](USER_FIXTURES_EXAMPLE.md). In its pipeline, set the three sign-in variables as CI
    variables, with the passphrase masked.
 3. **One scenario:** a step that asks for one user and does one thing. Run it alone.
@@ -249,9 +266,9 @@ yarn playwright test --grep "@smoke"
 
 | The error | What it usually means |
 | --- | --- |
-| `ENOENT: no such file or directory, open '…\Test Admin T001.p12'` | The file isn't there: check the certificate folder variable, and the account's `certificateFile` |
+| `ENOENT: no such file or directory, open '…\Test Admin T001.p12'` | The file isn't there: check the certificate folder variable, and the file name in the consumer's `users` |
 | `browser.newContext: Failed to load client certificate: mac verify failure` | The passphrase is wrong, or the file is PEM rather than `.p12` or `.pfx` |
 | `page.goto: net::ERR_ABORTED` | The browser had no certificate for Keycloak's address: check `TEST_KEYCLOAK_URL` |
-| `Signed in as <name>.` failed, with the user menu never found | Sign-in didn't finish. Open the failure's trace in the HTML report: Keycloak's error page means it refused the certificate, oauth2-proxy's means the proxy failed, the app's own page means the app refused the user, and a confirmation page means `testWithUsers()` needs to select Continue. If the app is still loading, the check's 5 seconds were too short for that environment: give it a timeout, such as `toContainText(user.account.name, { timeout: 15_000 })`. |
-| `Signed in as <name>.` failed, with a different name | Sign-in worked, but as someone else: the certificate is matched to the wrong account |
+| `adminUser is signed in.` failed | Sign-in didn't finish within 60 seconds. Open the failure's trace in the HTML report: Keycloak's error page means it refused the certificate, oauth2-proxy's means the proxy failed, the app's own page means the app refused the user, and a confirmation page means `testWithUsers()` needs to select Continue. If the app is signed in, `visibleWhenSignedIn` names the wrong locator. |
+| A scenario fails because a user has the wrong access | The user's certificate file may belong to someone else: check the consumer's `users` |
 | A type error on `clientCertificates` | Playwright is older than 1.46 |
