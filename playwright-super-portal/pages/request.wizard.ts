@@ -54,9 +54,9 @@ export class RequestWizard extends BasePage {
   readonly editSecurityReviewButton: Locator;
   readonly editPriorityAndReasonButton: Locator;
 
-  constructor(page: Page, title: 'Request equipment' | 'Request software' | 'Request access' | RegExp) {
+  constructor(page: Page) {
     super(page);
-    this.dialog = page.getByRole('dialog', { name: title });
+    this.dialog = page.getByRole('dialog', { name: /^Request (equipment|software|access)$/ });
     this.progressText = this.dialog.getByText(/^Step \d+ of \d+$/);
     this.stepsList = this.dialog.getByRole('list', { name: 'Steps' });
     this.nextButton = this.dialog.getByRole('button', { name: 'Next', exact: true });

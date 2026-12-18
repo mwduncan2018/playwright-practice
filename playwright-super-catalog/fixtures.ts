@@ -5,10 +5,12 @@ import { AccessDeniedPage } from './pages/access-denied.page';
 import { ActivityLogPage } from './pages/activity-log.page';
 import { AlertsPage } from './pages/alerts.page';
 import { CategoriesPage } from './pages/categories.page';
-import { CategoryDialog } from './pages/category.dialog';
-import { ConfirmDialog } from './pages/confirm.dialog';
 import { DashboardPage } from './pages/dashboard.page';
+import { DeleteCategoryDialog } from './pages/delete-category.dialog';
+import { DeleteProductDialog } from './pages/delete-product.dialog';
+import { EditCategoryDialog } from './pages/edit-category.dialog';
 import { NavbarPage } from './pages/navbar.page';
+import { NewCategoryDialog } from './pages/new-category.dialog';
 import { ProductFormPage } from './pages/product-form.page';
 import { ProductPage } from './pages/product.page';
 import { ProductsPage } from './pages/products.page';
@@ -32,11 +34,11 @@ export const test = testWithUsers({
     productsPage: ProductsPage,
     productFormPage: ProductFormPage,
     productPage: ProductPage,
-    deleteProductDialog: (page) => new ConfirmDialog(page, 'Delete product'),
+    deleteProductDialog: DeleteProductDialog,
     categoriesPage: CategoriesPage,
-    newCategoryDialog: (page) => new CategoryDialog(page, 'New category'),
-    editCategoryDialog: (page) => new CategoryDialog(page, /^Edit /),
-    deleteCategoryDialog: (page) => new ConfirmDialog(page, 'Delete category'),
+    newCategoryDialog: NewCategoryDialog,
+    editCategoryDialog: EditCategoryDialog,
+    deleteCategoryDialog: DeleteCategoryDialog,
     activityLogPage: ActivityLogPage,
     accessDeniedPage: AccessDeniedPage,
     signedOutPage: SignedOutPage,
