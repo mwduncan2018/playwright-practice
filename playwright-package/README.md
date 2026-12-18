@@ -1,6 +1,6 @@
 # playwright-package
 
-`@super-apps/test-package`: what every Super Apps test repo shares. It stands in for the package the work
+`our-test-package`: what every Super Apps test repo shares. It stands in for the package the work
 test repos share. `playwright-super-catalog` (Super Catalog) and `playwright-super-portal` (Super Portal) install it the
 way a work repo installs the published package.
 
@@ -38,11 +38,11 @@ extend a user fixture under the same name to add a rule of its own, such as a ta
 
 ## How a consumer uses it
 
-- `package.json` installs a packed version: `"@super-apps/test-package": "file:../playwright-package/releases/super-apps-test-package-10.0.0.tgz"`.
+- `package.json` installs a packed version: `"our-test-package": "file:../playwright-package/releases/our-test-package-10.1.0.tgz"`.
 - `playwright.config.ts` is two lines, and passes the repo's own folder:
 
   ```ts
-  import { definePlaywrightConfig } from '@super-apps/test-package/playwright.config';
+  import { definePlaywrightConfig } from 'our-test-package/playwright.config';
 
   export default definePlaywrightConfig(__dirname);
   ```
@@ -64,7 +64,7 @@ builds `src/` into `dist/`, with `.d.ts` files so consumers keep their types.
 
 1. Change `src/`, then run `npm run typecheck` and `npm run lint`.
 2. Raise `version` in `package.json`.
-3. `npm run release` builds `dist/` and packs it into `releases/super-apps-test-package-<version>.tgz`.
+3. `npm run release` builds `dist/` and packs it into `releases/our-test-package-<version>.tgz`.
 4. In each consumer, point `package.json` at the new `.tgz`, run `npm install`, and run its scenarios.
 
 Everything a consumer needs comes from the package. `@playwright/test` and `playwright-bdd` are the package's own

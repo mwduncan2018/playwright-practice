@@ -25,7 +25,7 @@ certificate-only: it reads the client certificate, takes the username from its C
 the browser straight back, with no form and no confirmation page (the realm turns off the
 confirmation page Keycloak shows by default).
 
-Sign-in lives in the test package, `@super-apps/test-package`, built in `playwright-package` (see the README's
+Sign-in lives in the test package, `our-test-package`, built in `playwright-package` (see the README's
 "The test package"). The package builds the user fixtures: the app's `fixtures.ts` calls its `testWithUsers()` with
 what only the app knows: each user's certificate file, the app's page objects, and the user menu, which the app shows
 once someone is signed in (`visibleWhenSignedIn`). Each user fixture:

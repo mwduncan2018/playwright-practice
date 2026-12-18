@@ -20,7 +20,7 @@ The example uses this repo's names. Swap in yours:
 
 | What | Here |
 | --- | --- |
-| The package's npm name | `@super-apps/test-package` |
+| The package's npm name | `our-test-package` |
 | Keycloak's address, the certificate folder and the passphrase | `TEST_KEYCLOAK_URL`, `TEST_CERTIFICATE_FOLDER`, `TEST_CERTIFICATE_PASSPHRASE` |
 | The page object with the signed-in user menu | `NavbarPage`, with `userMenuButton` |
 
@@ -54,7 +54,7 @@ Two lines keep this safe in git:
 ## 2. `fixtures.ts`
 
 ```ts
-import { createBdd, testWithUsers } from '@super-apps/test-package';
+import { createBdd, testWithUsers } from 'our-test-package';
 
 import { NavbarPage } from './pages/navbar.page';
 

@@ -1,6 +1,6 @@
 import path from 'node:path';
 
-import { uniqueSuffix } from '@super-apps/test-package';
+import { uniqueSuffix } from 'our-test-package';
 
 import { uniqueSku } from './support/test-data';
 

@@ -1,4 +1,4 @@
-import { BasePage, type Locator, type Page } from '@super-apps/test-package';
+import { BasePage, type Locator, type Page } from 'our-test-package';
 
 export class MyRequestsPage extends BasePage {
   readonly searchInput: Locator;

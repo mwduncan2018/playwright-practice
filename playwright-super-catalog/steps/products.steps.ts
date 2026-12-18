@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 
-import { expect, Given, Then, When } from '@super-apps/test-package';
+import { expect, Given, Then, When } from 'our-test-package';
 
 When('the standard user searches the products for "lamp"', async ({ standardUser }) => {
   await standardUser.navbarPage.productsLink.click();

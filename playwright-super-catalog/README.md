@@ -17,8 +17,8 @@ shows it as a page, and each ID in its Cases table links to its case.
 
 ## The test package
 
-This repo is a consumer of `@super-apps/test-package`, built in `playwright-package` (see its README).
-It's installed from a packed version, `playwright-package/releases/super-apps-test-package-<version>.tgz`,
+This repo is a consumer of `our-test-package`, built in `playwright-package` (see its README).
+It's installed from a packed version, `playwright-package/releases/our-test-package-<version>.tgz`,
 the way a work repo installs the published package, and imported by name, never by a path.
 
 - **`playwright.config.ts` is two lines:** it calls the package's `definePlaywrightConfig(__dirname)`,

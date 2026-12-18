@@ -1,4 +1,4 @@
-import type { APIRequestContext, APIResponse } from '@super-apps/test-package';
+import type { APIRequestContext, APIResponse } from 'our-test-package';
 
 import type { TestAnnouncement, TestRequest } from '../test-data';
 import { ApiRequestError } from './errors/api-request.error';

@@ -1,4 +1,4 @@
-import { type Download, type FixturesOf, testWithUsers } from '@super-apps/test-package';
+import { type Download, type FixturesOf, testWithUsers } from 'our-test-package';
 
 import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
 import { AccessDeniedPage } from './pages/access-denied.page';
@@ -65,6 +65,6 @@ export const test = testWithUsers({
   },
 });
 
-declare module '@super-apps/test-package' {
+declare module 'our-test-package' {
   interface ConsumerFixtures extends FixturesOf<typeof test> {}
 }

@@ -127,7 +127,7 @@ Checks follow Playwright's advice to [use web-first assertions](https://playwrig
 
 ## Page objects
 
-- **Every page object class extends the base page,** `BasePage` from `@super-apps/test-package`, pages and components alike: navbar, alerts, wizards, dialogs.
+- **Every page object class extends the base page,** `BasePage` from `our-test-package`, pages and components alike: navbar, alerts, wizards, dialogs.
 - **The base page stays small:** `getCurrentUrl()`, `getTabTitle()` and `takeScreenshot(name)`. No wrappers around click, fill or waiting.
 - **One class per file**, named after the class and ending in what it is: `home.page.ts`, `announcement.wizard.ts`, `confirm.dialog.ts`.
 - **Where they live:** page objects go in `pages/`. The repo's `fixtures.ts` puts every page and component on each user.

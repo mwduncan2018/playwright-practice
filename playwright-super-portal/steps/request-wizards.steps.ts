@@ -1,4 +1,4 @@
-import { expect, Given, Then, When } from '@super-apps/test-package';
+import { expect, Given, Then, When } from 'our-test-package';
 
 const deliveryAddress = '500 Market Street, Seattle, WA 98101';
 const monitorRequestReason = 'Two monitors for my new desk in the Seattle office.';

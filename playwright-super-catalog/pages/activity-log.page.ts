@@ -1,4 +1,4 @@
-import { BasePage, type Locator, type Page } from '@super-apps/test-package';
+import { BasePage, type Locator, type Page } from 'our-test-package';
 
 export class ActivityLogPage extends BasePage {
   readonly userSelect: Locator;

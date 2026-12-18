@@ -1,6 +1,6 @@
 import { addProduct, changeProduct } from '../support/catalog-api';
 import { accounts } from '../support/accounts';
-import { expect, Given, Then, When } from '@super-apps/test-package';
+import { expect, Given, Then, When } from 'our-test-package';
 import { PRODUCT_IMAGE } from '../test-data';
 
 When('the admin user adds a new product', async ({ adminUser, testProduct }) => {

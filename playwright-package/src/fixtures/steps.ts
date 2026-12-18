@@ -4,7 +4,7 @@ import { createBdd } from 'playwright-bdd';
 import { test } from './fixtures';
 
 // Empty here. Each consumer fills it with its own fixtures in fixtures.ts:
-// declare module '@super-apps/test-package' { interface ConsumerFixtures extends FixturesOf<typeof test> {} }
+// declare module 'our-test-package' { interface ConsumerFixtures extends FixturesOf<typeof test> {} }
 export interface ConsumerFixtures {}
 
 export type FixturesOf<Test> = Test extends TestType<infer TestFixtures, infer WorkerFixtures> ? TestFixtures & WorkerFixtures : never;

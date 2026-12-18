@@ -34,7 +34,7 @@ the `playwright-practice` repo.
 
 | What | Here | Yours |
 | --- | --- | --- |
-| The package's npm name | `@super-apps/test-package` | |
+| The package's npm name | `our-test-package` | |
 | Keycloak's address | `TEST_KEYCLOAK_URL` | |
 | The certificate folder, relative to a consumer repo | `TEST_CERTIFICATE_FOLDER` | |
 | The certificates' passphrase | `TEST_CERTIFICATE_PASSPHRASE` | |

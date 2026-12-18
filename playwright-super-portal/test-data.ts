@@ -1,4 +1,4 @@
-import { dateFromToday, uniqueSuffix } from '@super-apps/test-package';
+import { dateFromToday, uniqueSuffix } from 'our-test-package';
 
 export interface TestAnnouncement {
   title: string;
