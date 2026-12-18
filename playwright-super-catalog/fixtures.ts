@@ -1,4 +1,4 @@
-import { type Download, type FixturesOf, testWithUsers } from 'our-test-package';
+import { type FixturesOf, testWithUsers } from 'our-test-package';
 
 import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
 import { AccessDeniedPage } from './pages/access-denied.page';
@@ -13,16 +13,10 @@ import { ProductFormPage } from './pages/product-form.page';
 import { ProductPage } from './pages/product.page';
 import { ProductsPage } from './pages/products.page';
 import { SignedOutPage } from './pages/signed-out.page';
-import { newTestProduct, type TestCategory, type TestProduct } from './test-data';
-
-interface CatalogScenarioContext {
-  csvDownload: Download;
-  testCategory: TestCategory;
-}
+import { newTestProduct, type TestProduct } from './test-data';
 
 type CatalogFixtures = {
   testProduct: TestProduct;
-  scenarioContext: CatalogScenarioContext;
 };
 
 export const test = testWithUsers({
@@ -58,10 +52,6 @@ export const test = testWithUsers({
 
   testProduct: async ({}, use) => {
     await use(newTestProduct());
-  },
-
-  scenarioContext: async ({}, use) => {
-    await use({} as CatalogScenarioContext);
   },
 });
 

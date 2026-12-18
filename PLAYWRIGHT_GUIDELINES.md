@@ -47,13 +47,17 @@ Scenarios follow [GHERKIN_BEST_PRACTICES.md](GHERKIN_BEST_PRACTICES.md). In this
 - **Fixed text first:** a step's text is fixed. A parameter such as `{string}` or `{word}` comes in only when two scenarios need the same step with different values, such as a Scenario Outline's rows, and no other step's text would match it too.
 - **Escape brackets and slashes** in a step definition's text, because Cucumber expressions use `(` and `)` for optional text and `/` for alternatives. The feature's `goes to the address /products/new` is `'… goes to the address \\/products\\/new'` in the step definition.
 - **Test data:** values that are the same on every run, such as an address or a reason, are constants at the top of the step file, or in `test-data.ts` when several step files use them, such as the requests Super Portal's Givens submit. Data made fresh for each run is a fixture, such as `testProduct`, so every step in a scenario gets the same one, or, for one scenario's data, made by its Given step and kept in `scenarioContext`, such as `Given the admin user has added a category`.
-- **Values for later steps** go in the `scenarioContext` fixture, which starts empty in each scenario, such as the request number a Given gets back from the API:
+- **Values for later steps** go in the `scenarioContext` fixture, a `ScenarioContext` from the package: a `Map` that starts empty in each scenario. A step keeps a value with `set`, and a later step reads it with `get` and names its type, such as the request number a Given gets back from the API:
 
   <!-- prettier-ignore -->
   ```ts
   Given('the standard user has a software request awaiting approval', async ({ standardUser, scenarioContext }) => {
-    scenarioContext.requestNumber = await submitRequest(standardUser.page.request, TABLEAU_REQUEST);
+    const requestNumber = await submitRequest(standardUser.page.request, TABLEAU_REQUEST);
+    scenarioContext.set('requestNumber', requestNumber);
   });
+
+  When('the admin user approves the request with a note', async ({ adminUser, scenarioContext }) => {
+    const requestNumber = scenarioContext.get('requestNumber') as string;
   ```
 
   A value read from the page is checked first, because a read waits for the element, not for its text.
@@ -64,7 +68,8 @@ Scenarios follow [GHERKIN_BEST_PRACTICES.md](GHERKIN_BEST_PRACTICES.md). In this
   ```ts
   const downloadPromise = standardUser.page.waitForEvent('download');
   await standardUser.productsPage.exportCsvButton.click();
-  scenarioContext.csvDownload = await downloadPromise;
+  const csvDownload = await downloadPromise;
+  scenarioContext.set('csvDownload', csvDownload);
   ```
 
 - **Generate, then run:** `npm test` runs `bddgen`, which writes a `*.feature.spec.js` beside each feature, then `playwright test`. The generated files are git-ignored and never edited, and `bddgen` deletes every `.spec.js` file in `features/` before writing them.
@@ -99,7 +104,7 @@ Checks follow Playwright's advice to [use web-first assertions](https://playwrig
 - **Plain checks are only for things that aren't on the page,** such as a downloaded file's name or lines. A finished file has nothing to wait for, so one of Playwright's [non-retrying assertions](https://playwright.dev/docs/test-assertions#non-retrying-assertions), such as `toBe`, is right, and the check has no `await`:
 
   ```ts
-  expect(scenarioContext.csvDownload.suggestedFilename(), '...').toBe(`products-${todaysDate}.csv`);
+  expect(csvDownload.suggestedFilename(), '...').toBe(`products-${todaysDate}.csv`);
   ```
 
 - **When no matcher can make the comparison,** such as more than or in order, read the value inside [`expect.poll`](https://playwright.dev/docs/test-assertions#expectpoll), so the read is retried:
@@ -117,7 +122,7 @@ Checks follow Playwright's advice to [use web-first assertions](https://playwrig
 
   <!-- prettier-ignore -->
   ```ts
-  await expect(adminUser.alertsPage.newestAlertMessage, '...').toContainText(`Approved ${scenarioContext.requestNumber}.`);
+  await expect(adminUser.alertsPage.newestAlertMessage, '...').toContainText(`Approved ${requestNumber}.`);
   ```
 
   Rows found by the test's data come from a lookup method, and `toContainText([...])` checks that one of them has the text.
@@ -152,7 +157,7 @@ Checks follow Playwright's advice to [use web-first assertions](https://playwrig
 - **Every name says what it is:**
   - Users end in `User`: `standardUser`, `adminUser`, `standardSideUser`.
   - Page objects end in `Page`, wizards in `Wizard`, dialogs in `Dialog`.
-  - Fixtures, constants and `scenarioContext` values say what they hold: `testProduct`, `rejectionReason`, `deliveryAddress`, `scenarioContext.requestNumber`.
+  - Fixtures, constants and `scenarioContext` values say what they hold: `testProduct`, `rejectionReason`, `deliveryAddress`, `scenarioContext`'s `requestNumber`.
   - Never short names like `wizard`, `dialog`, `name` or `note`.
 - **Users in step text** are the standard user, the admin user and the standard side user, for `standardUser`, `adminUser` and `standardSideUser`.
 - **Locators end in what they find:**

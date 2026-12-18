@@ -18,16 +18,6 @@ import { NewRequestPage } from './pages/new-request.page';
 import { RequestPage } from './pages/request.page';
 import { RequestWizard } from './pages/request.wizard';
 import { SettingsPage } from './pages/settings.page';
-import type { TestAnnouncement } from './test-data';
-
-interface PortalScenarioContext {
-  requestNumber: string;
-  testAnnouncement: TestAnnouncement;
-}
-
-type PortalFixtures = {
-  scenarioContext: PortalScenarioContext;
-};
 
 export const test = testWithUsers({
   users: {
@@ -63,16 +53,12 @@ export const test = testWithUsers({
     accessDeniedPage: AccessDeniedPage,
   },
   visibleWhenSignedIn: (user) => user.navbarPage.userMenuButton,
-}).extend<PortalFixtures>({
+}).extend({
   standardSideUser: async ({ standardSideUser }, use, testInfo) => {
     if (!testInfo.tags.includes('@side-account')) {
       throw new SideAccountTagMissingError();
     }
     await use(standardSideUser);
-  },
-
-  scenarioContext: async ({}, use) => {
-    await use({} as PortalScenarioContext);
   },
 });
 

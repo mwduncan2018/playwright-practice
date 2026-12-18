@@ -7,7 +7,8 @@ const approvalNote = 'Approved for this quarter.';
 const rejectionReason = 'Ask your team lead to request access for the whole team.';
 
 Given('the standard user has a software request awaiting approval', async ({ standardUser, scenarioContext }) => {
-  scenarioContext.requestNumber = await submitRequest(standardUser.page.request, TABLEAU_REQUEST);
+  const requestNumber = await submitRequest(standardUser.page.request, TABLEAU_REQUEST);
+  scenarioContext.set('requestNumber', requestNumber);
 });
 
 When('the admin user opens the approvals list', async ({ adminUser }) => {
@@ -15,30 +16,35 @@ When('the admin user opens the approvals list', async ({ adminUser }) => {
 });
 
 Then('the admin user sees the request listed', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.approvalsPage.requestRow(scenarioContext.requestNumber), 'The admin user sees the request listed.').toBeVisible();
+  const requestNumber = scenarioContext.get('requestNumber') as string;
+  await expect(adminUser.approvalsPage.requestRow(requestNumber), 'The admin user sees the request listed.').toBeVisible();
 });
 
 When('the admin user approves the request with a note', async ({ adminUser, scenarioContext }) => {
+  const requestNumber = scenarioContext.get('requestNumber') as string;
   await adminUser.navbarPage.approvalsLink.click();
-  await adminUser.approvalsPage.approveButton(scenarioContext.requestNumber).click();
+  await adminUser.approvalsPage.approveButton(requestNumber).click();
   await adminUser.approveDialog.noteOrReasonTextarea.fill(approvalNote);
   await adminUser.approveDialog.confirmButton.click();
   await expect(adminUser.approveDialog.dialog).toBeHidden();
 });
 
 Then('the admin user is told the request was approved', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.alertsPage.newestAlertMessage, 'The admin user is told the request was approved.').toContainText(`Approved ${scenarioContext.requestNumber}.`);
+  const requestNumber = scenarioContext.get('requestNumber') as string;
+  await expect(adminUser.alertsPage.newestAlertMessage, 'The admin user is told the request was approved.').toContainText(`Approved ${requestNumber}.`);
 });
 
 Then('the admin user no longer sees the request awaiting approval', async ({ adminUser, scenarioContext }) => {
+  const requestNumber = scenarioContext.get('requestNumber') as string;
   await expect(adminUser.approvalsPage.summaryText, 'The admin user no longer sees the request awaiting approval.').toBeVisible();
-  await expect(adminUser.approvalsPage.requestRow(scenarioContext.requestNumber), 'The admin user no longer sees the request awaiting approval.').toHaveCount(0);
+  await expect(adminUser.approvalsPage.requestRow(requestNumber), 'The admin user no longer sees the request awaiting approval.').toHaveCount(0);
 });
 
 Then('the standard user sees the request as Approved', async ({ standardUser, scenarioContext }) => {
+  const requestNumber = scenarioContext.get('requestNumber') as string;
   await standardUser.navbarPage.myRequestsLink.click();
-  await standardUser.myRequestsPage.searchInput.fill(scenarioContext.requestNumber);
-  await standardUser.myRequestsPage.requestNumberLink(scenarioContext.requestNumber).click();
+  await standardUser.myRequestsPage.searchInput.fill(requestNumber);
+  await standardUser.myRequestsPage.requestNumberLink(requestNumber).click();
   await expect(standardUser.requestPage.statusValue, 'The standard user sees the request as Approved.').toHaveText('Approved');
 });
 
@@ -52,12 +58,14 @@ Then("the standard user sees the approval last in the request's history", async 
 });
 
 Given('the standard user has an access request awaiting approval', async ({ standardUser, scenarioContext }) => {
-  scenarioContext.requestNumber = await submitRequest(standardUser.page.request, CUSTOMER_CRM_REQUEST);
+  const requestNumber = await submitRequest(standardUser.page.request, CUSTOMER_CRM_REQUEST);
+  scenarioContext.set('requestNumber', requestNumber);
 });
 
 When('the admin user rejects the request without giving a reason', async ({ adminUser, scenarioContext }) => {
+  const requestNumber = scenarioContext.get('requestNumber') as string;
   await adminUser.navbarPage.approvalsLink.click();
-  await adminUser.approvalsPage.requestNumberLink(scenarioContext.requestNumber).click();
+  await adminUser.approvalsPage.requestNumberLink(requestNumber).click();
   await adminUser.requestPage.rejectButton.click();
   await adminUser.rejectDialog.confirmButton.click();
 });
@@ -67,8 +75,9 @@ Then('the admin user is told to give the requester a reason of at least 5 charac
 });
 
 When('the admin user rejects the request with a reason', async ({ adminUser, scenarioContext }) => {
+  const requestNumber = scenarioContext.get('requestNumber') as string;
   await adminUser.navbarPage.approvalsLink.click();
-  await adminUser.approvalsPage.requestNumberLink(scenarioContext.requestNumber).click();
+  await adminUser.approvalsPage.requestNumberLink(requestNumber).click();
   await adminUser.requestPage.rejectButton.click();
   await adminUser.rejectDialog.noteOrReasonTextarea.fill(rejectionReason);
   await adminUser.rejectDialog.confirmButton.click();
@@ -76,7 +85,8 @@ When('the admin user rejects the request with a reason', async ({ adminUser, sce
 });
 
 Then('the admin user is told the request was rejected', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.alertsPage.newestAlertMessage, 'The admin user is told the request was rejected.').toContainText(`Rejected ${scenarioContext.requestNumber}.`);
+  const requestNumber = scenarioContext.get('requestNumber') as string;
+  await expect(adminUser.alertsPage.newestAlertMessage, 'The admin user is told the request was rejected.').toContainText(`Rejected ${requestNumber}.`);
 });
 
 Then('the admin user sees the request as Rejected, with the reason', async ({ adminUser }) => {
@@ -85,24 +95,28 @@ Then('the admin user sees the request as Rejected, with the reason', async ({ ad
 });
 
 Then('the standard user sees the request listed as Rejected among their requests', async ({ standardUser, scenarioContext }) => {
+  const requestNumber = scenarioContext.get('requestNumber') as string;
   await standardUser.navbarPage.myRequestsLink.click();
   await standardUser.myRequestsPage.statusSelect.selectOption('Rejected');
-  await expect(standardUser.myRequestsPage.requestRow(scenarioContext.requestNumber), 'The standard user sees the request listed as Rejected among their requests.').toContainText('Rejected');
+  await expect(standardUser.myRequestsPage.requestRow(requestNumber), 'The standard user sees the request listed as Rejected among their requests.').toContainText('Rejected');
 });
 
 Given('the admin user has a request awaiting approval', async ({ adminUser, scenarioContext }) => {
-  scenarioContext.requestNumber = await submitRequest(adminUser.page.request, HEADSET_REQUEST);
+  const requestNumber = await submitRequest(adminUser.page.request, HEADSET_REQUEST);
+  scenarioContext.set('requestNumber', requestNumber);
 });
 
 Then("the admin user doesn't see their own request listed", async ({ adminUser, scenarioContext }) => {
+  const requestNumber = scenarioContext.get('requestNumber') as string;
   await expect(adminUser.approvalsPage.summaryText, "The admin user doesn't see their own request listed.").toBeVisible();
-  await expect(adminUser.approvalsPage.requestRow(scenarioContext.requestNumber), "The admin user doesn't see their own request listed.").toHaveCount(0);
+  await expect(adminUser.approvalsPage.requestRow(requestNumber), "The admin user doesn't see their own request listed.").toHaveCount(0);
 });
 
 When('the admin user opens their own request', async ({ adminUser, scenarioContext }) => {
+  const requestNumber = scenarioContext.get('requestNumber') as string;
   await adminUser.navbarPage.myRequestsLink.click();
-  await adminUser.myRequestsPage.searchInput.fill(scenarioContext.requestNumber);
-  await adminUser.myRequestsPage.requestNumberLink(scenarioContext.requestNumber).click();
+  await adminUser.myRequestsPage.searchInput.fill(requestNumber);
+  await adminUser.myRequestsPage.requestNumberLink(requestNumber).click();
 });
 
 Then('the admin user is told another admin will decide on it', async ({ adminUser }) => {

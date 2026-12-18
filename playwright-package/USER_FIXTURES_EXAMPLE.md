@@ -119,17 +119,18 @@ A step then reads `accounts.adminUser.name`. Leave this file out if no step need
 | The page objects in `pageObjects` | Every page and component your app has |
 | `user.navbarPage.userMenuButton` | A locator your app shows once someone is signed in, such as the user menu |
 
-To add other fixtures, such as test data or a `scenarioContext`, extend the `test` that `testWithUsers()` returns,
+Every scenario already gets `scenarioContext` from the package: a `ScenarioContext`, which is a `Map` that starts
+empty. To add other fixtures, such as test data, extend the `test` that `testWithUsers()` returns,
 then call `createBdd(test)` last, so steps see every fixture:
 
 ```ts
 type AppFixtures = {
-  scenarioContext: AppScenarioContext;
+  testProduct: TestProduct;
 };
 
 export const test = testWithUsers({ /* as above */ }).extend<AppFixtures>({
-  scenarioContext: async ({}, use) => {
-    await use({} as AppScenarioContext);
+  testProduct: async ({}, use) => {
+    await use(newTestProduct());
   },
 });
 ```

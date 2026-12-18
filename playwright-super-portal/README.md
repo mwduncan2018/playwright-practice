@@ -30,7 +30,7 @@ the way a work repo installs the published package, and imported by name, never 
   their certificate files, its page objects, and the user menu, which shows that someone is signed in. The package
   opens each user's browser with their certificate, signs them in, waits for the user menu, hands the user to the
   steps, and closes the browser afterwards.
-- **`fixtures.ts` extends the `test` it gets back** with this app's test data and `scenarioContext`, and with the
+- **`fixtures.ts` extends the `test` it gets back** with this app's test data, and with the
   `@side-account` tag check on `standardSideUser`, then calls `createBdd(test)` itself, so steps see all of them.
 - **What only this app needs stays here:** its page objects, and its test data.
 
@@ -72,7 +72,7 @@ with Playwright's own test runner.
 - **Test data several scenarios need from the start is a fixture,** written out in `fixtures.ts`; Super Portal has
   none yet. Test data for one scenario is made by its Given step, which keeps what later steps
   need in `scenarioContext`, which starts empty in each scenario: `Given the standard user has a software request
-  awaiting approval` keeps the request's number in `scenarioContext.requestNumber`. The requests the Givens
+  awaiting approval` keeps the request's number in `scenarioContext` as `requestNumber`. The requests the Givens
   submit are in `test-data.ts`, such as `TABLEAU_REQUEST`.
 - **Cleanup is in `After` hooks, never in the Gherkin**: SP-009's hook deletes the scenario's announcement, and
   SP-010's sets the side account's default priority back to Normal.

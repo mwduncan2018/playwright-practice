@@ -14,7 +14,7 @@ type PackageTestFixtures = PackageTest extends TestType<infer TestFixtures, obje
 type PackageWorkerFixtures = PackageTest extends TestType<object, infer WorkerFixtures> ? WorkerFixtures : never;
 
 // The cast only changes the types, so steps know the consumer's fixtures. At run time this is
-// playwright-bdd's own test; the generated spec files import the consumer's test instead (importTestFrom).
+// the package's own test; the generated spec files import the consumer's test instead (importTestFrom).
 const consumerTest = test as unknown as TestType<PackageTestFixtures & ConsumerFixtures, PackageWorkerFixtures>;
 
 export const { Given, When, Then, After } = createBdd(consumerTest);

@@ -6,13 +6,15 @@ import { KEYBOARD_REQUEST } from '../test-data';
 const commentText = 'Any full-size keyboard is fine.';
 
 Given('the standard user has an equipment request awaiting approval', async ({ standardUser, scenarioContext }) => {
-  scenarioContext.requestNumber = await submitRequest(standardUser.page.request, KEYBOARD_REQUEST);
+  const requestNumber = await submitRequest(standardUser.page.request, KEYBOARD_REQUEST);
+  scenarioContext.set('requestNumber', requestNumber);
 });
 
 When('the standard user comments on the request', async ({ standardUser, scenarioContext }) => {
+  const requestNumber = scenarioContext.get('requestNumber') as string;
   await standardUser.navbarPage.myRequestsLink.click();
-  await standardUser.myRequestsPage.searchInput.fill(scenarioContext.requestNumber);
-  await standardUser.myRequestsPage.requestNumberLink(scenarioContext.requestNumber).click();
+  await standardUser.myRequestsPage.searchInput.fill(requestNumber);
+  await standardUser.myRequestsPage.requestNumberLink(requestNumber).click();
   await standardUser.requestPage.commentTextarea.fill(commentText);
   await standardUser.requestPage.postCommentButton.click();
 });
@@ -26,9 +28,10 @@ Then("the standard user sees the comment in the request's history", async ({ sta
 });
 
 When('the standard user changes their mind about cancelling the request', async ({ standardUser, scenarioContext }) => {
+  const requestNumber = scenarioContext.get('requestNumber') as string;
   await standardUser.navbarPage.myRequestsLink.click();
-  await standardUser.myRequestsPage.searchInput.fill(scenarioContext.requestNumber);
-  await standardUser.myRequestsPage.requestNumberLink(scenarioContext.requestNumber).click();
+  await standardUser.myRequestsPage.searchInput.fill(requestNumber);
+  await standardUser.myRequestsPage.requestNumberLink(requestNumber).click();
   await standardUser.requestPage.cancelRequestButton.click();
   await standardUser.cancelRequestDialog.dismissButton.click();
 });
@@ -39,15 +42,17 @@ Then('the standard user still sees the request as Submitted', async ({ standardU
 });
 
 When('the standard user cancels the request', async ({ standardUser, scenarioContext }) => {
+  const requestNumber = scenarioContext.get('requestNumber') as string;
   await standardUser.navbarPage.myRequestsLink.click();
-  await standardUser.myRequestsPage.searchInput.fill(scenarioContext.requestNumber);
-  await standardUser.myRequestsPage.requestNumberLink(scenarioContext.requestNumber).click();
+  await standardUser.myRequestsPage.searchInput.fill(requestNumber);
+  await standardUser.myRequestsPage.requestNumberLink(requestNumber).click();
   await standardUser.requestPage.cancelRequestButton.click();
   await standardUser.cancelRequestDialog.confirmButton.click();
 });
 
 Then('the standard user is told the request was cancelled', async ({ standardUser, scenarioContext }) => {
-  await expect(standardUser.alertsPage.newestAlertMessage, 'The standard user is told the request was cancelled.').toContainText(`Cancelled ${scenarioContext.requestNumber}.`);
+  const requestNumber = scenarioContext.get('requestNumber') as string;
+  await expect(standardUser.alertsPage.newestAlertMessage, 'The standard user is told the request was cancelled.').toContainText(`Cancelled ${requestNumber}.`);
 });
 
 Then('the standard user sees the request as Cancelled, by them', async ({ standardUser }) => {

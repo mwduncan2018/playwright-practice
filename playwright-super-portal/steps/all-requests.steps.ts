@@ -93,30 +93,35 @@ Then('the admin user sees the columns Number, Title, Type, Priority, Status, Req
 });
 
 When('the admin user finds the request in All requests', async ({ adminUser, scenarioContext }) => {
+  const requestNumber = scenarioContext.get('requestNumber') as string;
   await adminUser.navbarPage.allRequestsLink.click();
   await adminUser.allRequestsPage.columnsButton.click();
   await adminUser.columnsDialog.decidedByColumnCheckbox.check();
   await adminUser.columnsDialog.saveColumnsButton.click();
-  await adminUser.allRequestsPage.searchInput.fill(scenarioContext.requestNumber);
+  await adminUser.allRequestsPage.searchInput.fill(requestNumber);
 });
 
 Then('the admin user sees the request listed, with the standard user as its requester', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.allRequestsPage.requestRow(scenarioContext.requestNumber, accounts.standardUser.name), 'The admin user sees the request listed, with the standard user as its requester.').toBeVisible();
+  const requestNumber = scenarioContext.get('requestNumber') as string;
+  await expect(adminUser.allRequestsPage.requestRow(requestNumber, accounts.standardUser.name), 'The admin user sees the request listed, with the standard user as its requester.').toBeVisible();
 });
 
 Then('the admin user sees it Submitted, with no one in Decided by', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.allRequestsPage.statusCell(scenarioContext.requestNumber, accounts.standardUser.name), 'The admin user sees it Submitted, with no one in Decided by.').toHaveText('Submitted');
-  await expect(adminUser.allRequestsPage.decidedByCell(scenarioContext.requestNumber, accounts.standardUser.name), 'The admin user sees it Submitted, with no one in Decided by.').toHaveText('—');
+  const requestNumber = scenarioContext.get('requestNumber') as string;
+  await expect(adminUser.allRequestsPage.statusCell(requestNumber, accounts.standardUser.name), 'The admin user sees it Submitted, with no one in Decided by.').toHaveText('Submitted');
+  await expect(adminUser.allRequestsPage.decidedByCell(requestNumber, accounts.standardUser.name), 'The admin user sees it Submitted, with no one in Decided by.').toHaveText('—');
 });
 
 Given("the admin user has approved the standard user's equipment request", async ({ adminUser, standardUser, scenarioContext }) => {
-  scenarioContext.requestNumber = await submitRequest(standardUser.page.request, KEYBOARD_REQUEST);
-  await approveRequest(adminUser.page.request, scenarioContext.requestNumber, '');
+  const requestNumber = await submitRequest(standardUser.page.request, KEYBOARD_REQUEST);
+  scenarioContext.set('requestNumber', requestNumber);
+  await approveRequest(adminUser.page.request, requestNumber, '');
 });
 
 Then('the admin user sees it Approved, decided by the admin user', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.allRequestsPage.statusCell(scenarioContext.requestNumber, accounts.standardUser.name), 'The admin user sees it Approved, decided by the admin user.').toHaveText('Approved');
-  await expect(adminUser.allRequestsPage.decidedByCell(scenarioContext.requestNumber, accounts.standardUser.name), 'The admin user sees it Approved, decided by the admin user.').toHaveText(accounts.adminUser.name);
+  const requestNumber = scenarioContext.get('requestNumber') as string;
+  await expect(adminUser.allRequestsPage.statusCell(requestNumber, accounts.standardUser.name), 'The admin user sees it Approved, decided by the admin user.').toHaveText('Approved');
+  await expect(adminUser.allRequestsPage.decidedByCell(requestNumber, accounts.standardUser.name), 'The admin user sees it Approved, decided by the admin user.').toHaveText(accounts.adminUser.name);
 });
 
 When("the admin user filters All requests to Standard Four's requests", async ({ adminUser }) => {

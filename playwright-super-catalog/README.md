@@ -30,7 +30,7 @@ the way a work repo installs the published package, and imported by name, never 
   their certificate files, its page objects, and the user menu, which shows that someone is signed in. The package
   opens each user's browser with their certificate, signs them in, waits for the user menu, hands the user to the
   steps, and closes the browser afterwards.
-- **`fixtures.ts` extends the `test` it gets back** with this app's test data and `scenarioContext`, and with the
+- **`fixtures.ts` extends the `test` it gets back** with this app's test data, and with the
   `@side-account` tag check on `standardSideUser`, then calls `createBdd(test)` itself, so steps see all of them.
 - **What only this app needs stays here:** its page objects, its test data and `uniqueSku()`.
 
@@ -72,9 +72,9 @@ with Playwright's own test runner.
 - **Test data several scenarios need from the start is a fixture**, such as `testProduct`, written out in
   `fixtures.ts`. Every step in a scenario that asks for one gets the same one. Test data for one scenario is
   made by its Given step, which keeps it in `scenarioContext`: `Given the admin user has added a category` keeps
-  the category in `scenarioContext.testCategory`.
-- **A value one step makes for a later step goes in `scenarioContext`**, which starts empty in each scenario. The
-  When step that exports the products keeps the download in `scenarioContext.csvDownload`, and the Then steps
+  the category in `scenarioContext` as `testCategory`.
+- **A value one step makes for a later step goes in `scenarioContext`**, the package's `Map`, which starts empty in each scenario. The
+  When step that exports the products keeps the download in `scenarioContext` as `csvDownload`, and the Then steps
   check its name and rows.
 - **Brackets and slashes are escaped in a step definition's text**, because Cucumber expressions use `(` and `)`
   for optional text and `/` for alternatives. The feature says `goes to the address /products/new` and the step

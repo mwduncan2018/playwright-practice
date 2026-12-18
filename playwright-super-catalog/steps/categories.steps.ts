@@ -1,45 +1,53 @@
 import { addCategory } from '../support/catalog-api';
 import { expect, Given, Then, When } from 'our-test-package';
-import { newTestCategory } from '../test-data';
+import { newTestCategory, type TestCategory } from '../test-data';
 
 Given('a category name no other category uses', async ({ scenarioContext }) => {
-  scenarioContext.testCategory = newTestCategory();
+  const testCategory = newTestCategory();
+  scenarioContext.set('testCategory', testCategory);
 });
 
 When('the admin user adds a category with that name', async ({ adminUser, scenarioContext }) => {
+  const testCategory = scenarioContext.get('testCategory') as TestCategory;
   await adminUser.navbarPage.categoriesLink.click();
   await adminUser.categoriesPage.newCategoryButton.click();
-  await adminUser.newCategoryDialog.nameInput.fill(scenarioContext.testCategory.name);
+  await adminUser.newCategoryDialog.nameInput.fill(testCategory.name);
   await adminUser.newCategoryDialog.saveButton.click();
 });
 
 Then('the admin user is told the category was created', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.alertsPage.newestAlertMessage, 'The admin user is told the category was created.').toContainText(`Created the ${scenarioContext.testCategory.name} category.`);
+  const testCategory = scenarioContext.get('testCategory') as TestCategory;
+  await expect(adminUser.alertsPage.newestAlertMessage, 'The admin user is told the category was created.').toContainText(`Created the ${testCategory.name} category.`);
 });
 
 Then('the admin user sees the category listed with 0 products', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.categoriesPage.productCountLink(scenarioContext.testCategory.name), 'The admin user sees the category listed with 0 products.').toHaveText('0');
+  const testCategory = scenarioContext.get('testCategory') as TestCategory;
+  await expect(adminUser.categoriesPage.productCountLink(testCategory.name), 'The admin user sees the category listed with 0 products.').toHaveText('0');
 });
 
 Given('the admin user has added a category', async ({ adminUser, scenarioContext }) => {
-  scenarioContext.testCategory = newTestCategory();
-  await addCategory(adminUser.page.request, scenarioContext.testCategory.name);
+  const testCategory = newTestCategory();
+  scenarioContext.set('testCategory', testCategory);
+  await addCategory(adminUser.page.request, testCategory.name);
 });
 
 When('the admin user renames the category', async ({ adminUser, scenarioContext }) => {
+  const testCategory = scenarioContext.get('testCategory') as TestCategory;
   await adminUser.navbarPage.categoriesLink.click();
-  await adminUser.categoriesPage.editButton(scenarioContext.testCategory.name).click();
-  await adminUser.editCategoryDialog.nameInput.fill(scenarioContext.testCategory.newName);
+  await adminUser.categoriesPage.editButton(testCategory.name).click();
+  await adminUser.editCategoryDialog.nameInput.fill(testCategory.newName);
   await adminUser.editCategoryDialog.saveButton.click();
 });
 
 Then('the admin user sees the category listed under its new name', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.categoriesPage.categoryRow(scenarioContext.testCategory.newName), 'The admin user sees the category listed under its new name.').toBeVisible();
+  const testCategory = scenarioContext.get('testCategory') as TestCategory;
+  await expect(adminUser.categoriesPage.categoryRow(testCategory.newName), 'The admin user sees the category listed under its new name.').toBeVisible();
 });
 
 When('the admin user renames the category to Electronics', async ({ adminUser, scenarioContext }) => {
+  const testCategory = scenarioContext.get('testCategory') as TestCategory;
   await adminUser.navbarPage.categoriesLink.click();
-  await adminUser.categoriesPage.editButton(scenarioContext.testCategory.name).click();
+  await adminUser.categoriesPage.editButton(testCategory.name).click();
   await adminUser.editCategoryDialog.nameInput.fill('Electronics');
   await adminUser.editCategoryDialog.saveButton.click();
 });
@@ -59,16 +67,19 @@ Then("the admin user is told Electronics has products, so it can't be deleted", 
 });
 
 When('the admin user deletes the category', async ({ adminUser, scenarioContext }) => {
+  const testCategory = scenarioContext.get('testCategory') as TestCategory;
   await adminUser.navbarPage.categoriesLink.click();
-  await adminUser.categoriesPage.deleteButton(scenarioContext.testCategory.name).click();
+  await adminUser.categoriesPage.deleteButton(testCategory.name).click();
   await adminUser.deleteCategoryDialog.confirmButton.click();
 });
 
 Then('the admin user is told the category was deleted', async ({ adminUser, scenarioContext }) => {
-  await expect(adminUser.alertsPage.newestAlertMessage, 'The admin user is told the category was deleted.').toContainText(`Deleted the ${scenarioContext.testCategory.name} category.`);
+  const testCategory = scenarioContext.get('testCategory') as TestCategory;
+  await expect(adminUser.alertsPage.newestAlertMessage, 'The admin user is told the category was deleted.').toContainText(`Deleted the ${testCategory.name} category.`);
 });
 
 Then('the admin user no longer sees the category listed', async ({ adminUser, scenarioContext }) => {
+  const testCategory = scenarioContext.get('testCategory') as TestCategory;
   await expect(adminUser.categoriesPage.categoryRow('Electronics'), 'The admin user no longer sees the category listed.').toBeVisible();
-  await expect(adminUser.categoriesPage.categoryRow(scenarioContext.testCategory.name), 'The admin user no longer sees the category listed.').toHaveCount(0);
+  await expect(adminUser.categoriesPage.categoryRow(testCategory.name), 'The admin user no longer sees the category listed.').toHaveCount(0);
 });

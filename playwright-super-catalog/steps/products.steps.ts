@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 
-import { expect, Given, Then, When } from 'our-test-package';
+import { type Download, expect, Given, Then, When } from 'our-test-package';
 
 When('the standard user searches the products for "lamp"', async ({ standardUser }) => {
   await standardUser.navbarPage.productsLink.click();
@@ -96,16 +96,19 @@ Then('the standard user sees {string} at {word} first', async ({ standardUser },
 When('the standard user exports them as CSV', async ({ standardUser, scenarioContext }) => {
   const downloadPromise = standardUser.page.waitForEvent('download');
   await standardUser.productsPage.exportCsvButton.click();
-  scenarioContext.csvDownload = await downloadPromise;
+  const csvDownload = await downloadPromise;
+  scenarioContext.set('csvDownload', csvDownload);
 });
 
 Then("the standard user gets a file named products-<today's date>.csv", async ({ scenarioContext }) => {
+  const csvDownload = scenarioContext.get('csvDownload') as Download;
   const todaysDate = new Date().toISOString().slice(0, 10);
-  expect(scenarioContext.csvDownload.suggestedFilename(), "The standard user gets a file named products-<today's date>.csv.").toBe(`products-${todaysDate}.csv`);
+  expect(csvDownload.suggestedFilename(), "The standard user gets a file named products-<today's date>.csv.").toBe(`products-${todaysDate}.csv`);
 });
 
 Then("the standard user's file has a heading row and a row for each of the 10 products", async ({ scenarioContext }) => {
-  const csvLines = (await readFile(await scenarioContext.csvDownload.path(), 'utf8')).trim().split('\n');
+  const csvDownload = scenarioContext.get('csvDownload') as Download;
+  const csvLines = (await readFile(await csvDownload.path(), 'utf8')).trim().split('\n');
   expect(csvLines[0], "The standard user's file has a heading row and a row for each of the 10 products.").toMatch(/^SKU,Name,Category/);
   expect(csvLines, "The standard user's file has a heading row and a row for each of the 10 products.").toHaveLength(11);
 });
