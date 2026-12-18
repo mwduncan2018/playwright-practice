@@ -356,5 +356,5 @@ any other test. A test that has to change the user's own data uses `standardSide
 within one run: when you shard, run the `side-accounts` project as a job of its own, and give every
 job that runs it against the same environment the same GitLab `resource_group` (a plain name, such
 as `side-accounts-staging`), so pipelines and browser matrices take turns. See
-[MULTI_USER_PKI_AUTH.md](MULTI_USER_PKI_AUTH.md) for pipelines in other projects. A test that uses
-`standardSideUser` without the tag fails straight away, before it opens a browser.
+[MULTI_USER_PKI_AUTH.md](MULTI_USER_PKI_AUTH.md) for pipelines in other projects. Nothing checks the
+tag: every test that uses `standardSideUser` must have it.

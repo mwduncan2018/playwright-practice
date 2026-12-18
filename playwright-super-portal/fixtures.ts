@@ -1,6 +1,5 @@
 import { type FixturesOf, testWithUsers } from 'our-test-package';
 
-import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
 import { AccessDeniedPage } from './pages/access-denied.page';
 import { AccessRequestWizard } from './pages/access-request.wizard';
 import { AlertsPage } from './pages/alerts.page';
@@ -55,13 +54,6 @@ export const test = testWithUsers({
     accessDeniedPage: AccessDeniedPage,
   },
   visibleWhenSignedIn: (user) => user.navbarPage.userMenuButton,
-}).extend({
-  standardSideUser: async ({ standardSideUser }, use, testInfo) => {
-    if (!testInfo.tags.includes('@side-account')) {
-      throw new SideAccountTagMissingError();
-    }
-    await use(standardSideUser);
-  },
 });
 
 declare module 'our-test-package' {

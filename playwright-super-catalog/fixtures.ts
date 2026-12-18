@@ -1,6 +1,5 @@
 import { type FixturesOf, testWithUsers } from 'our-test-package';
 
-import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
 import { AccessDeniedPage } from './pages/access-denied.page';
 import { ActivityLogPage } from './pages/activity-log.page';
 import { AlertsPage } from './pages/alerts.page';
@@ -45,13 +44,6 @@ export const test = testWithUsers({
   },
   visibleWhenSignedIn: (user) => user.navbarPage.userMenuButton,
 }).extend<SuperCatalogFixtures>({
-  standardSideUser: async ({ standardSideUser }, use, testInfo) => {
-    if (!testInfo.tags.includes('@side-account')) {
-      throw new SideAccountTagMissingError();
-    }
-    await use(standardSideUser);
-  },
-
   testProduct: async ({}, use) => {
     await use(newTestProduct());
   },

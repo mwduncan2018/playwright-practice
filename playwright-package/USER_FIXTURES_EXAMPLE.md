@@ -135,8 +135,9 @@ export const test = testWithUsers({ /* as above */ }).extend<AppFixtures>({
 });
 ```
 
-The same `extend` can add a rule to one user, under the user's own name. Super Catalog and Super Portal do that for
-`standardSideUser`, which fails any scenario without the `@side-account` tag.
+The same `extend` can also override a user, under the user's own name, to add a rule on top of the package's sign-in.
+Super Catalog and Super Portal don't: every scenario that uses `standardSideUser` must be tagged `@side-account`, and
+nothing checks it.
 
 Step files import `Given`, `When` and `Then` from this file, and `expect` from the package: only the package exports it.
 
