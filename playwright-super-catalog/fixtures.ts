@@ -15,7 +15,7 @@ import { ProductsPage } from './pages/products.page';
 import { SignedOutPage } from './pages/signed-out.page';
 import { newTestProduct, type TestProduct } from './test-data';
 
-type CatalogFixtures = {
+type SuperCatalogFixtures = {
   testProduct: TestProduct;
 };
 
@@ -42,7 +42,7 @@ export const test = testWithUsers({
     signedOutPage: SignedOutPage,
   },
   visibleWhenSignedIn: (user) => user.navbarPage.userMenuButton,
-}).extend<CatalogFixtures>({
+}).extend<SuperCatalogFixtures>({
   standardSideUser: async ({ standardSideUser }, use, testInfo) => {
     if (!testInfo.tags.includes('@side-account')) {
       throw new SideAccountTagMissingError();
