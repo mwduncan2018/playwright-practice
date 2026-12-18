@@ -50,6 +50,10 @@ export function definePlaywrightConfig(repoDir: string): PlaywrightTestConfig {
     features: path.join(featuresDir, '*.feature'),
     steps: [path.join(repoDir, 'steps', '*.steps.ts'), path.join(repoDir, 'fixtures.ts')],
     outputDir: featuresDir,
+    // Steps use the package's Given, When and Then, which don't know the consumer's test, so the
+    // generated spec files are told to import it from the consumer's fixtures.ts.
+    importTestFrom: path.join(repoDir, 'fixtures.ts'),
+    disableWarnings: { importTestFrom: true },
   });
 
   return defineConfig({

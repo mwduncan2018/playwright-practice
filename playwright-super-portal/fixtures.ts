@@ -1,4 +1,4 @@
-import { createBdd, testWithUsers } from '@super-apps/test-package';
+import { type FixturesOf, testWithUsers } from '@super-apps/test-package';
 
 import { SideAccountTagMissingError } from './support/errors/side-account-tag-missing.error';
 import { AccessDeniedPage } from './pages/access-denied.page';
@@ -76,4 +76,6 @@ export const test = testWithUsers({
   },
 });
 
-export const { Given, When, Then, After } = createBdd(test);
+declare module '@super-apps/test-package' {
+  interface ConsumerFixtures extends FixturesOf<typeof test> {}
+}

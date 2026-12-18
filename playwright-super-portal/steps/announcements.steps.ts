@@ -1,6 +1,5 @@
 import { deleteAnnouncementTitled, scheduleAnnouncement } from '../support/portal-api';
-import { expect } from '@super-apps/test-package';
-import { After, Given, Then, When } from '../fixtures';
+import { After, expect, Given, Then, When } from '@super-apps/test-package';
 import { newTestAnnouncement } from '../test-data';
 
 After({ tags: '@SP-009' }, async ({ adminUser, scenarioContext }) => {

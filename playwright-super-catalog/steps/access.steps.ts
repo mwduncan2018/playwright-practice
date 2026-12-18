@@ -1,5 +1,4 @@
-import { expect } from '@super-apps/test-package';
-import { Then, When } from '../fixtures';
+import { expect, Then, When } from '@super-apps/test-package';
 
 When('the standard user opens the Products page', async ({ standardUser }) => {
   await standardUser.navbarPage.productsLink.click();
